@@ -1,0 +1,11 @@
+# Accepted exceptions for the Trivy gates (config + image). Each one has a reason.
+
+# AWS-0104: security group egress to 0.0.0.0/0.
+# The nodes must reach ECR, S3, Secrets Manager, SSM, the k3s/Helm chart repos and GitHub.
+# The agent's egress leaves through the NAT gateway only. VPC endpoints for every service would
+# cost more than the whole Learner Lab budget. Ingress, which is what an attacker can use, is closed.
+AWS-0104
+
+# AWS-0132: S3 buckets use SSE-S3 (AES-256) instead of a customer managed KMS key.
+# Data is still encrypted at rest; a CMK adds $1/month per key and key-policy work for no gain here.
+AWS-0132
