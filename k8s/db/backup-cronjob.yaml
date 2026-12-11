@@ -1,0 +1,45 @@
+# Nightly logical backup to S3 on the variant schedule backup_cron_utc = "24 2 * * *".
+# Old dumps expire after 14 days by the bucket lifecycle rule (Terraform).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: dv-ruslanbek-tolameto-2267-postgres-backup
+spec:
+  schedule: "24 2 * * *"
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels: { app.kubernetes.io/name: postgres-backup }
+        spec:
+          restartPolicy: Never
+          securityContext: { runAsNonRoot: true, runAsUser: 70, runAsGroup: 70 }
+          containers:
+            - name: backup
+              image: campus-ops
+              command: ["backup.sh"]
+              env:
+                - { name: PGHOST, value: dv-ruslanbek-tolameto-2267-postgres }
+                - { name: PGUSER, value: postgres }
+                - { name: PGPASSFILE_SECRET, value: /run/secrets/db/postgres }
+                - { name: BACKUP_BUCKET, value: dv-ruslanbek-tolameto-2267-backups }
+                - { name: DATABASES, value: "campus campus_staging" }
+                - { name: AWS_DEFAULT_REGION, value: us-east-1 }
+                - { name: HOME, value: /tmp }
+              resources:
+                requests: { cpu: 50m, memory: 64Mi }
+                limits: { memory: 256Mi }
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true }
+              volumeMounts:
+                - { name: secrets, mountPath: /run/secrets/db, readOnly: true }
+                - { name: tmp, mountPath: /tmp }
+          volumes:
+            - name: secrets
+              secret: { secretName: postgres-credentials, items: [{ key: postgres, path: postgres }] }
+            - name: tmp
+              emptyDir: {}
