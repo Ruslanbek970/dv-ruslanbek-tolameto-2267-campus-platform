@@ -24,6 +24,9 @@ if [[ -n "${PGPASSFILE_SECRET:-}" ]]; then
   export PGPASSWORD
 fi
 
+# a fresh pod may not reach the database for a few seconds (network policy sync)
+for _ in $(seq 1 30); do pg_isready -q && break; sleep 2; done
+pg_isready -q || { echo "[${0##*/}] ERROR: ${PGHOST} is not reachable" >&2; exit 2; }
 if [[ "$WHICH" == "latest" ]]; then
   KEY="$(aws s3api list-objects-v2 --bucket "$BACKUP_BUCKET" --prefix "postgres/${DB}/" \
     --query 'sort_by(Contents,&LastModified)[-1].Key' --output text)"

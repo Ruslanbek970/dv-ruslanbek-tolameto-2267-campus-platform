@@ -1,0 +1,51 @@
+# CD: every merge to main -> build -> push to ECR with the git SHA tag -> deploy to staging.
+# Runs on the self-hosted runner on the k3s server: AWS access comes from the instance
+# role (LabInstanceProfile), so there are no cloud keys in GitHub at all.
+name: cd
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**.md", "report/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+env:
+  PREFIX: dv-ruslanbek-tolameto-2267
+  AWS_REGION: us-east-1
+
+jobs:
+  build-push-deploy:
+    runs-on: [self-hosted, dv-ruslanbek-tolameto-2267]
+    environment:
+      name: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: who am I (instance role, no keys)
+        run: aws sts get-caller-identity --query Arn --output text
+      - name: login to ECR
+        run: |
+          REGISTRY="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.${AWS_REGION}.amazonaws.com"
+          echo "REGISTRY=$REGISTRY" >> "$GITHUB_ENV"
+          echo "TAG=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
+          aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$REGISTRY"
+      - name: build + push (tag = git SHA)
+        run: |
+          for img in campus-app campus-ops; do
+            ref="$REGISTRY/$PREFIX-$img:$TAG"
+            if aws ecr describe-images --repository-name "$PREFIX-$img" --image-ids imageTag="$TAG" >/dev/null 2>&1; then
+              echo "$ref already exists (tags are immutable)"; continue
+            fi
+            file=Dockerfile; [ "$img" = campus-ops ] && file=ops/Dockerfile
+            docker build --pull -f "$file" -t "$ref" --label org.opencontainers.image.revision="$GITHUB_SHA" .
+            docker push "$ref"
+          done
+          docker image prune -f >/dev/null
+      - name: deploy to staging
+        run: ops/deploy.sh staging "$TAG"

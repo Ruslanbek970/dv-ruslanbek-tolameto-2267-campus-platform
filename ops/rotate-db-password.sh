@@ -53,7 +53,7 @@ if [[ "$ROLE" == "app_rw" ]]; then
   done
 elif [[ "$ROLE" == "app_ro" ]]; then
   kubectl -n "$DBNS" rollout restart deployment "${PREFIX}-postgres-exporter"
-  kubectl -n "${PREFIX}-monitoring" rollout restart deployment kps-grafana
+  kubectl -n "${PREFIX}-monitoring" rollout restart deployment "${PREFIX}-kps-grafana"
 fi
 
 echo "[rotate] 5/5 health check"

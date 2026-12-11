@@ -1,0 +1,61 @@
+# Release: pushing a v* tag promotes the image built for that commit (same digest, new
+# semver tag), creates the GitHub Release and deploys to prod after a manual approval
+# (GitHub Environment "prod" with a required reviewer).
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  PREFIX: dv-ruslanbek-tolameto-2267
+  AWS_REGION: us-east-1
+
+jobs:
+  promote:
+    runs-on: [self-hosted, dv-ruslanbek-tolameto-2267]
+    steps:
+      - uses: actions/checkout@v4
+      - name: add the semver tag to the SHA image (no rebuild, same digest)
+        run: |
+          SHA="$(git rev-parse --short=7 HEAD)"
+          for img in campus-app campus-ops; do
+            repo="$PREFIX-$img"
+            if aws ecr describe-images --repository-name "$repo" --image-ids imageTag="$GITHUB_REF_NAME" >/dev/null 2>&1; then
+              echo "$repo:$GITHUB_REF_NAME exists"; continue
+            fi
+            manifest="$(aws ecr batch-get-image --repository-name "$repo" --image-ids imageTag="$SHA" \
+              --query 'images[0].imageManifest' --output text)"
+            [ "$manifest" != "None" ] || { echo "no image $repo:$SHA, merge to main first"; exit 1; }
+            aws ecr put-image --repository-name "$repo" --image-tag "$GITHUB_REF_NAME" --image-manifest "$manifest" >/dev/null
+            aws ecr describe-images --repository-name "$repo" --image-ids imageTag="$GITHUB_REF_NAME" \
+              --query 'imageDetails[0].[imageTags,imageDigest]' --output text
+          done
+
+  github-release:
+    needs: promote
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: create the GitHub Release from CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v v="${GITHUB_REF_NAME#v}" '$0 ~ "^## \\[" v "\\]" {p=1; next} /^## \[/ {p=0} p' CHANGELOG.md > notes.md
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+
+  deploy-prod:
+    needs: promote
+    runs-on: [self-hosted, dv-ruslanbek-tolameto-2267]
+    environment:
+      name: prod
+    concurrency:
+      group: deploy-prod
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: deploy ${{ github.ref_name }} to prod
+        run: ops/deploy.sh prod "$GITHUB_REF_NAME"
