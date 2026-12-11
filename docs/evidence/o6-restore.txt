@@ -1,0 +1,51 @@
+ruslan@k3s-server:~$ kubectl -n dv-ruslanbek-tolameto-2267-db exec dv-ruslanbek-tolameto-2267-postgres-0 -- psql -U postgres -d campus -c "SELECT id, title FROM items ORDER BY id"
+ id |     title
+----+---------------
+  1 | EcoRide
+  2 | StudyBuddy AI
+  3 | AgroSense
+  4 | DormFix
+  6 | PitchPilot
+(5 rows)
+
+
+ruslan@k3s-server:~$ kubectl -n dv-ruslanbek-tolameto-2267-db exec dv-ruslanbek-tolameto-2267-postgres-0 -- psql -U postgres -d campus -c "DELETE FROM items"
+DELETE 5
+
+ruslan@k3s-server:~$ kubectl -n dv-ruslanbek-tolameto-2267-db exec dv-ruslanbek-tolameto-2267-postgres-0 -- psql -U postgres -d campus -c "SELECT id, title FROM items ORDER BY id"
+ id | title
+----+-------
+(0 rows)
+
+
+ruslan@k3s-server:~$ curl -s http://127.0.0.1/api/items
+[]
+ruslan@k3s-server:~$ kubectl -n dv-ruslanbek-tolameto-2267-db exec dv-ruslanbek-tolameto-2267-ops-shell -- restore.sh campus latest
+[restore] downloading s3://dv-ruslanbek-tolameto-2267-backups/postgres/campus/campus-20261211T180454Z.dump
+[restore] restoring into campus on dv-ruslanbek-tolameto-2267-postgres (objects are dropped and recreated)
+[restore] done: campus restored from postgres/campus/campus-20261211T180454Z.dump
+
+ruslan@k3s-server:~$ kubectl -n dv-ruslanbek-tolameto-2267-db exec dv-ruslanbek-tolameto-2267-postgres-0 -- psql -U postgres -d campus -c "SELECT id, title FROM items ORDER BY id"
+ id |     title
+----+---------------
+  1 | EcoRide
+  2 | StudyBuddy AI
+  3 | AgroSense
+  4 | DormFix
+  6 | PitchPilot
+(5 rows)
+
+
+ruslan@k3s-server:~$ curl -s http://127.0.0.1/api/items | head -c 300
+[{"title":"EcoRide","description":"Shared e-bikes for university campuses. Raising a 200k USD seed round.","id":1,"created_at":"2026-12-11T17:42:38.715044","attachment_name":null},{"title":"StudyBuddy AI","description":"AI tutor that turns lecture notes into quizzes. Pre-seed, 3 founders.","id":2,"c
+ruslan@k3s-server:~$ kubectl -n dv-ruslanbek-tolameto-2267-db exec dv-ruslanbek-tolameto-2267-postgres-0 -- psql -U postgres -d campus -c "\dp items"
+                              Access privileges
+ Schema | Name  | Type  |  Access privileges   | Column privileges | Policies
+--------+-------+-------+----------------------+-------------------+----------
+ public | items | table | admin=arwdDxtm/admin+|                   |
+        |       |       | app_rw=arwd/admin   +|                   |
+        |       |       | app_ro=r/admin       |                   |
+(1 row)
+
+
+

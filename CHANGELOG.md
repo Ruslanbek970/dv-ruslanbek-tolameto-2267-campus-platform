@@ -2,6 +2,12 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 
+## [1.1.1] - 2026-12-12
+
+### Added
+- `docs/evidence/`: raw drill logs (HPA, node drain, backup/restore, rotation, releases, rollback)
+- README: known limitations and next steps found by the drills
+
 ## [1.1.0] - 2026-12-12
 
 Resilience fixes found by the drills on 2026-12-11, and a smaller image.

@@ -1,0 +1,198 @@
+random_password.k3s_token: Refreshing state... [id=none]
+data.aws_iam_instance_profile.lab: Reading...
+aws_secretsmanager_secret.k3s_token: Refreshing state... [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/k3s-token-BSNj6c]
+aws_secretsmanager_secret.app["app-secret-key"]: Refreshing state... [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/app-secret-key-lAV5zA]
+data.aws_availability_zones.available: Reading...
+data.aws_ami.ubuntu: Reading...
+aws_ecr_repository.app: Refreshing state... [id=dv-ruslanbek-tolameto-2267-campus-app]
+aws_ecr_repository.ops: Refreshing state... [id=dv-ruslanbek-tolameto-2267-campus-ops]
+aws_secretsmanager_secret.app["db-app-rw"]: Refreshing state... [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/db-app-rw-adpJCn]
+aws_vpc.main: Refreshing state... [id=vpc-0623e4300fd411f52]
+aws_secretsmanager_secret.app["db-postgres"]: Refreshing state... [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/db-postgres-QjCymp]
+data.aws_iam_instance_profile.lab: Read complete after 0s [id=AIPA36RLD5OWS7XLP3YKI]
+aws_secretsmanager_secret.app["grafana-admin"]: Refreshing state... [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/grafana-admin-LfjH5p]
+aws_secretsmanager_secret.app["db-app-ro"]: Refreshing state... [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/db-app-ro-MSJzFb]
+aws_secretsmanager_secret.app["db-admin"]: Refreshing state... [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/db-admin-pSQ5zd]
+aws_secretsmanager_secret_version.k3s_token: Refreshing state... [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/k3s-token-BSNj6c|terraform-DxMFZfRJT4WdAtqVd0SMGYLLMw]
+aws_ecr_lifecycle_policy.keep_recent["ops"]: Refreshing state... [id=dv-ruslanbek-tolameto-2267-campus-ops]
+aws_ecr_lifecycle_policy.keep_recent["app"]: Refreshing state... [id=dv-ruslanbek-tolameto-2267-campus-app]
+data.aws_availability_zones.available: Read complete after 0s [id=us-east-1]
+data.aws_ami.ubuntu: Read complete after 0s [id=ami-0a084a1652a5603a3]
+aws_subnet.private: Refreshing state... [id=subnet-09350312c9c97f797]
+aws_security_group.agent: Refreshing state... [id=sg-0240431ee386e8c91]
+aws_security_group.server: Refreshing state... [id=sg-0af729f9f68137d49]
+aws_subnet.public: Refreshing state... [id=subnet-05cfbace2ec619ba0]
+aws_internet_gateway.main: Refreshing state... [id=igw-0dc0d8b8e608986c8]
+aws_vpc_security_group_ingress_rule.agent_self: Refreshing state... [id=sgr-0d22e5389aea9d0a2]
+aws_vpc_security_group_egress_rule.agent_all: Refreshing state... [id=sgr-0e02165bfd75c9f4c]
+aws_vpc_security_group_ingress_rule.server_self: Refreshing state... [id=sgr-0f6df1d707c7fc419]
+aws_vpc_security_group_egress_rule.server_all: Refreshing state... [id=sgr-0ad187f7f73cead28]
+aws_vpc_security_group_ingress_rule.server_from_agent: Refreshing state... [id=sgr-008a9e0667484fe6d]
+aws_vpc_security_group_ingress_rule.http: Refreshing state... [id=sgr-031ce82ff51f10ad6]
+aws_vpc_security_group_ingress_rule.agent_from_server: Refreshing state... [id=sgr-06d04025e2e544bcd]
+aws_vpc_security_group_ingress_rule.https: Refreshing state... [id=sgr-04ff1d92c8b368727]
+aws_route_table.public: Refreshing state... [id=rtb-07a4822d1d9b25477]
+aws_instance.server: Refreshing state... [id=i-05b2b08f66e522eb2]
+aws_route_table_association.public: Refreshing state... [id=rtbassoc-0607f989c3316ba45]
+aws_eip.server: Refreshing state... [id=eipalloc-007d8213dbf35497b]
+aws_route_table.private: Refreshing state... [id=rtb-0d12cf43e7486c780]
+aws_route_table_association.private: Refreshing state... [id=rtbassoc-0b591398b666057fe]
+aws_instance.agent: Refreshing state... [id=i-076b2fbd6ca83489d]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # aws_cloudformation_stack.buckets will be created
+  + resource "aws_cloudformation_stack" "buckets" {
+      + id            = (known after apply)
+      + name          = "dv-ruslanbek-tolameto-2267-buckets"
+      + outputs       = (known after apply)
+      + parameters    = (known after apply)
+      + policy_body   = (known after apply)
+      + region        = "us-east-1"
+      + tags_all      = {
+          + "Managed" = "terraform"
+          + "Owner"   = "Ruslanbek Tolametov"
+          + "Project" = "dv-ruslanbek-tolameto-2267"
+        }
+      + template_body = jsonencode(
+            {
+              + AWSTemplateFormatVersion = "2010-09-09"
+              + Description              = "Backup and attachment buckets for dv-ruslanbek-tolameto-2267 (managed by Terraform)"
+              + Outputs                  = {
+                  + BackupBucket = {
+                      + Value = {
+                          + Ref = "Backups"
+                        }
+                    }
+                  + FilesBucket  = {
+                      + Value = {
+                          + Ref = "Files"
+                        }
+                    }
+                }
+              + Resources                = {
+                  + Backups = {
+                      + DeletionPolicy = "Delete"
+                      + Properties     = {
+                          + BucketEncryption               = {
+                              + ServerSideEncryptionConfiguration = [
+                                  + {
+                                      + ServerSideEncryptionByDefault = {
+                                          + SSEAlgorithm = "AES256"
+                                        }
+                                    },
+                                ]
+                            }
+                          + BucketName                     = "dv-ruslanbek-tolameto-2267-backups"
+                          + LifecycleConfiguration         = {
+                              + Rules = [
+                                  + {
+                                      + ExpirationInDays = 14
+                                      + Id               = "expire-backups-after-14-days"
+                                      + Prefix           = "postgres/"
+                                      + Status           = "Enabled"
+                                    },
+                                ]
+                            }
+                          + PublicAccessBlockConfiguration = {
+                              + BlockPublicAcls       = true
+                              + BlockPublicPolicy     = true
+                              + IgnorePublicAcls      = true
+                              + RestrictPublicBuckets = true
+                            }
+                          + Tags                           = [
+                              + {
+                                  + Key   = "Name"
+                                  + Value = "dv-ruslanbek-tolameto-2267-backups"
+                                },
+                            ]
+                        }
+                      + Type           = "AWS::S3::Bucket"
+                    }
+                  + Files   = {
+                      + DeletionPolicy = "Delete"
+                      + Properties     = {
+                          + BucketEncryption               = {
+                              + ServerSideEncryptionConfiguration = [
+                                  + {
+                                      + ServerSideEncryptionByDefault = {
+                                          + SSEAlgorithm = "AES256"
+                                        }
+                                    },
+                                ]
+                            }
+                          + BucketName                     = "dv-ruslanbek-tolameto-2267-files"
+                          + PublicAccessBlockConfiguration = {
+                              + BlockPublicAcls       = true
+                              + BlockPublicPolicy     = true
+                              + IgnorePublicAcls      = true
+                              + RestrictPublicBuckets = true
+                            }
+                          + Tags                           = [
+                              + {
+                                  + Key   = "Name"
+                                  + Value = "dv-ruslanbek-tolameto-2267-files"
+                                },
+                            ]
+                        }
+                      + Type           = "AWS::S3::Bucket"
+                    }
+                }
+            }
+        )
+    }
+
+  # terraform_data.empty_buckets_on_destroy will be created
+  + resource "terraform_data" "empty_buckets_on_destroy" {
+      + id     = (known after apply)
+      + input  = [
+          + "dv-ruslanbek-tolameto-2267-backups",
+          + "dv-ruslanbek-tolameto-2267-files",
+        ]
+      + output = (known after apply)
+    }
+
+Plan: 2 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  ~ backup_bucket      = "dv-ruslanbek-tolameto-2267-backups" -> (known after apply)
+  ~ files_bucket       = "dv-ruslanbek-tolameto-2267-files" -> (known after apply)
+aws_cloudformation_stack.buckets: Creating...
+aws_cloudformation_stack.buckets: Still creating... [00m10s elapsed]
+aws_cloudformation_stack.buckets: Still creating... [00m20s elapsed]
+aws_cloudformation_stack.buckets: Creation complete after 27s [id=arn:aws:cloudformation:us-east-1:821502929837:stack/dv-ruslanbek-tolameto-2267-buckets/3363a8d0-f589-11f1-9c8a-0effc98c1525]
+terraform_data.empty_buckets_on_destroy: Creating...
+terraform_data.empty_buckets_on_destroy: Creation complete after 0s [id=67d46491-ad42-e5d8-c312-8ecc4173cf14]
+
+Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+agent_instance_id = "i-076b2fbd6ca83489d"
+agent_private_ip = "10.135.11.159"
+app_url = "http://184.198.240.248/"
+backup_bucket = "dv-ruslanbek-tolameto-2267-backups"
+ecr_app_url = "821502929837.dkr.ecr.us-east-1.amazonaws.com/dv-ruslanbek-tolameto-2267-campus-app"
+ecr_ops_url = "821502929837.dkr.ecr.us-east-1.amazonaws.com/dv-ruslanbek-tolameto-2267-campus-ops"
+files_bucket = "dv-ruslanbek-tolameto-2267-files"
+grafana_url = "http://184.198.240.248/grafana/"
+ingress_ip = "184.198.240.248"
+secret_names = [
+  "dv-ruslanbek-tolameto-2267/app-secret-key",
+  "dv-ruslanbek-tolameto-2267/db-admin",
+  "dv-ruslanbek-tolameto-2267/db-app-ro",
+  "dv-ruslanbek-tolameto-2267/db-app-rw",
+  "dv-ruslanbek-tolameto-2267/db-postgres",
+  "dv-ruslanbek-tolameto-2267/grafana-admin",
+]
+server_instance_id = "i-05b2b08f66e522eb2"
+subnets = {
+  "private" = "10.135.11.0/24"
+  "public" = "10.135.1.0/24"
+}
+vpc_cidr = "10.135.0.0/16"
+vpc_id = "vpc-0623e4300fd411f52"

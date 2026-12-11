@@ -1,0 +1,50 @@
+ruslan@k3s-server:~$ kubectl get nodes -o wide
+NAME                                STATUS   ROLES                  AGE   VERSION        INTERNAL-IP     EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION   CONTAINER-RUNTIME
+dv-ruslanbek-tolameto-2267-agent    Ready    <none>                 16m   v1.33.5+k3s1   10.135.11.159   <none>        Ubuntu 24.04.5 LTS   7.0.0-1021-aws   containerd://2.1.4-k3s1
+dv-ruslanbek-tolameto-2267-server   Ready    control-plane,master   17m   v1.33.5+k3s1   10.135.1.237    <none>        Ubuntu 24.04.5 LTS   7.0.0-1021-aws   containerd://2.1.4-k3s1
+
+ruslan@k3s-server:~$ aws sts get-caller-identity --query Arn --output text
+arn:aws:sts::821502929837:assumed-role/LabRole/i-05b2b08f66e522eb2
+
+ruslan@k3s-server:~$ kubectl get deploy,svc,ingress,hpa,pvc -A | grep -E "dv-|NAME"
+NAMESPACE                               NAME                                                                READY   UP-TO-DATE   AVAILABLE   AGE
+dv-ruslanbek-tolameto-2267-db           deployment.apps/dv-ruslanbek-tolameto-2267-postgres-exporter        1/1     1            1           11m
+dv-ruslanbek-tolameto-2267-monitoring   deployment.apps/dv-ruslanbek-tolameto-2267-kps-grafana              1/1     1            1           16m
+dv-ruslanbek-tolameto-2267-monitoring   deployment.apps/dv-ruslanbek-tolameto-2267-kps-kube-state-metrics   1/1     1            1           16m
+dv-ruslanbek-tolameto-2267-monitoring   deployment.apps/kps-operator                                        1/1     1            1           16m
+dv-ruslanbek-tolameto-2267-prod         deployment.apps/dv-ruslanbek-tolameto-2267-app                      2/2     2            2           8m47s
+dv-ruslanbek-tolameto-2267-secrets      deployment.apps/eso                                                 1/1     1            1           17m
+dv-ruslanbek-tolameto-2267-secrets      deployment.apps/eso-cert-controller                                 1/1     1            1           17m
+dv-ruslanbek-tolameto-2267-secrets      deployment.apps/eso-webhook                                         1/1     1            1           17m
+dv-ruslanbek-tolameto-2267-staging      deployment.apps/dv-ruslanbek-tolameto-2267-app                      2/2     2            2           10m
+NAMESPACE                               NAME                                                              TYPE           CLUSTER-IP      EXTERNAL-IP                  PORT(S)                        AGE
+dv-ruslanbek-tolameto-2267-db           service/dv-ruslanbek-tolameto-2267-postgres                       ClusterIP      10.43.175.179   <none>                       5432/TCP                       11m
+dv-ruslanbek-tolameto-2267-db           service/dv-ruslanbek-tolameto-2267-postgres-exporter              ClusterIP      10.43.5.127     <none>                       9187/TCP                       11m
+dv-ruslanbek-tolameto-2267-monitoring   service/alertmanager-operated                                     ClusterIP      None            <none>                       9093/TCP,9094/TCP,9094/UDP     16m
+dv-ruslanbek-tolameto-2267-monitoring   service/alloy                                                     ClusterIP      10.43.73.82     <none>                       12345/TCP                      17m
+dv-ruslanbek-tolameto-2267-monitoring   service/dv-ruslanbek-tolameto-2267-kps-grafana                    ClusterIP      10.43.168.251   <none>                       80/TCP                         16m
+dv-ruslanbek-tolameto-2267-monitoring   service/dv-ruslanbek-tolameto-2267-kps-kube-state-metrics         ClusterIP      10.43.219.162   <none>                       8080/TCP                       16m
+dv-ruslanbek-tolameto-2267-monitoring   service/dv-ruslanbek-tolameto-2267-kps-prometheus-node-exporter   ClusterIP      10.43.53.150    <none>                       9100/TCP                       16m
+dv-ruslanbek-tolameto-2267-monitoring   service/kps-alertmanager                                          ClusterIP      10.43.147.99    <none>                       9093/TCP,8080/TCP              16m
+dv-ruslanbek-tolameto-2267-monitoring   service/kps-operator                                              ClusterIP      10.43.237.157   <none>                       443/TCP                        16m
+dv-ruslanbek-tolameto-2267-monitoring   service/kps-prometheus                                            ClusterIP      10.43.208.155   <none>                       9090/TCP,8080/TCP              16m
+dv-ruslanbek-tolameto-2267-monitoring   service/loki                                                      ClusterIP      10.43.229.107   <none>                       3100/TCP,9095/TCP              17m
+dv-ruslanbek-tolameto-2267-monitoring   service/loki-headless                                             ClusterIP      None            <none>                       3100/TCP                       17m
+dv-ruslanbek-tolameto-2267-monitoring   service/loki-memberlist                                           ClusterIP      None            <none>                       7946/TCP                       17m
+dv-ruslanbek-tolameto-2267-monitoring   service/prometheus-operated                                       ClusterIP      None            <none>                       9090/TCP                       16m
+dv-ruslanbek-tolameto-2267-prod         service/dv-ruslanbek-tolameto-2267-app                            ClusterIP      10.43.222.250   <none>                       80/TCP                         8m47s
+dv-ruslanbek-tolameto-2267-secrets      service/eso-webhook                                               ClusterIP      10.43.84.125    <none>                       443/TCP                        17m
+dv-ruslanbek-tolameto-2267-staging      service/dv-ruslanbek-tolameto-2267-app                            ClusterIP      10.43.248.169   <none>                       80/TCP                         10m
+NAMESPACE                               NAME                                                               CLASS     HOSTS   ADDRESS                      PORTS   AGE
+dv-ruslanbek-tolameto-2267-monitoring   ingress.networking.k8s.io/dv-ruslanbek-tolameto-2267-kps-grafana   traefik   *       10.135.1.237,10.135.11.159   80      16m
+dv-ruslanbek-tolameto-2267-prod         ingress.networking.k8s.io/dv-ruslanbek-tolameto-2267-app           traefik   *       10.135.1.237,10.135.11.159   80      8m47s
+dv-ruslanbek-tolameto-2267-staging      ingress.networking.k8s.io/dv-ruslanbek-tolameto-2267-app           traefik   *       10.135.1.237,10.135.11.159   80      10m
+NAMESPACE                            NAME                                                                 REFERENCE                                   TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+dv-ruslanbek-tolameto-2267-prod      horizontalpodautoscaler.autoscaling/dv-ruslanbek-tolameto-2267-app   Deployment/dv-ruslanbek-tolameto-2267-app   cpu: 4%/60%   2         6         2          8m47s
+dv-ruslanbek-tolameto-2267-staging   horizontalpodautoscaler.autoscaling/dv-ruslanbek-tolameto-2267-app   Deployment/dv-ruslanbek-tolameto-2267-app   cpu: 3%/60%   2         3         2          10m
+NAMESPACE                               NAME                                                                             STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+dv-ruslanbek-tolameto-2267-db           persistentvolumeclaim/data-dv-ruslanbek-tolameto-2267-postgres-0                 Bound    pvc-e13b19df-63b0-4f24-8a85-7b5a3c2c41b3   5Gi        RWO            local-path     <unset>                 11m
+dv-ruslanbek-tolameto-2267-monitoring   persistentvolumeclaim/prometheus-kps-prometheus-db-prometheus-kps-prometheus-0   Bound    pvc-513a659e-a7a7-4240-a275-971673be0d13   8Gi        RWO            local-path     <unset>                 16m
+dv-ruslanbek-tolameto-2267-monitoring   persistentvolumeclaim/storage-loki-0                                             Bound    pvc-73b93dfb-f203-41f3-beff-8b8e7a71c34a   10Gi       RWO            local-path     <unset>                 17m
+
+

@@ -1,0 +1,28 @@
+$ aws ecr describe-images --repository-name dv-ruslanbek-tolameto-2267-campus-app (tags -> digest)
+-----------------------------------------------------------------------------------------------
+|                                       DescribeImages                                        |
++----------------+----------------------------------------------------------------------------+
+|  e7f6d9c       |  sha256:cdc79477546ec8b1f1ced023a584a7f4234d39482f8c9c8abb6344744288d35c   |
+|  40f3b5c       |  sha256:33d47d6e38766662498cdf231a64bdfa5948789132fcad949a23bacfd3304f8f   |
+|  v1.0.0,e3742a4|  sha256:f2a2743bed41ad87d76313818a50c86e1be25f7dbdabb4f9ed0957eba2673366   |
++----------------+----------------------------------------------------------------------------+
+
+$ prod probe during the v1.0.0 rolling update (curl /api/items every 0.1s on the server)
+18:34 ok=397 failed=0
+18:35 ok=888 failed=0
+18:36 ok=1371 failed=0
+18:37 ok=1825 failed=0
+18:38 ok=2275 failed=0
+18:39 ok=2726 failed=0
+18:40 ok=3189 failed=0
+18:41 ok=3650 failed=0
+
+$ kubectl -n dv-ruslanbek-tolameto-2267-prod rollout history deploy/dv-ruslanbek-tolameto-2267-app
+deployment.apps/dv-ruslanbek-tolameto-2267-app
+REVISION  CHANGE-CAUSE
+1         deploy e7f6d9c
+2         deploy e7f6d9c
+3         deploy v1.0.0
+
+$ curl -s http://184.198.240.248/info
+{"app":"Startup Pitches","owner":"Ruslanbek Tolametov","version":"v1.0.0","git_sha":"e3742a4","hostname":"dv-ruslanbek-tolameto-2267-app-749fdd5fc7-rwz5t","db_engine":"postgresql","storage_backend":"s3","analytics":false}

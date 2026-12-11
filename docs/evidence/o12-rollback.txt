@@ -1,0 +1,25 @@
+rollback workflow run: https://github.com/Ruslanbek970/dv-ruslanbek-tolameto-2267-campus-platform/actions/runs/48850456045 (prod, tag e7f6d9c, approved by Ruslanbek970)
+
+$ prod probe (curl /api/items every 0.1s), per minute, cumulative
+18:34 ok=397 failed=0
+18:35 ok=888 failed=0
+18:36 ok=1371 failed=0
+18:37 ok=1825 failed=0
+18:38 ok=2275 failed=0
+18:39 ok=2726 failed=0
+18:40 ok=3189 failed=0
+18:41 ok=3650 failed=0
+18:42 ok=4141 failed=0
+18:43 ok=4636 failed=0
+18:44 ok=5126 failed=0
+
+$ kubectl -n dv-ruslanbek-tolameto-2267-prod rollout history deploy/dv-ruslanbek-tolameto-2267-app
+deployment.apps/dv-ruslanbek-tolameto-2267-app
+REVISION  CHANGE-CAUSE
+1         deploy e7f6d9c
+3         deploy v1.0.0
+4         deploy e7f6d9c
+
+$ curl -s http://184.198.240.248/info
+{"app":"Startup Pitches","owner":"Ruslanbek Tolametov","version":"e7f6d9c","git_sha":"e7f6d9c","hostname":"dv-ruslanbek-tolameto-2267-app-5b4f94d9fc-4jx6x","db_engine":"postgresql","storage_backend":"s3","analytics":false}
+

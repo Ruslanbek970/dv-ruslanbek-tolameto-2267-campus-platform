@@ -1,0 +1,4 @@
+# False positive: the public GPG fingerprint of the python.org release key (ENV GPG_KEY in the
+# official python base image), quoted in an evidence log in commit 15b603e. The line is trimmed in
+# the next commit; this entry only covers that one commit of the PR branch.
+15b603e59f7e42acf85b30977b677688de1f7337:docs/evidence/o9-images.txt:generic-api-key:32

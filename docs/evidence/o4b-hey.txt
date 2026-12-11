@@ -1,0 +1,20 @@
+
+Summary:
+  Total:	240.2795 secs
+  Slowest:	1.6684 secs
+  Fastest:	0.0390 secs
+  Average:	0.3963 secs
+  Requests/sec:	151.3279
+
+  Total data:	22471098 bytes
+  Size/request:	618 bytes
+
+Response time histogram:
+Status code distribution:
+  [200]	36361 responses
+
+
+
+pod/dv-ruslanbek-tolameto-2267-load created
+[load] running for 480s; watch: kubectl -n dv-ruslanbek-tolameto-2267-prod get hpa -w ; result: kubectl -n dv-ruslanbek-tolameto-2267-prod logs dv-ruslanbek-tolameto-2267-load
+

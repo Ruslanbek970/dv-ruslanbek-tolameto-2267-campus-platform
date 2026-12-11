@@ -1,0 +1,53 @@
+ruslan@k3s-server:~$ kubectl get pods -A -o wide --field-selector spec.nodeName=dv-ruslanbek-tolameto-2267-server | grep -vE 'svclb|node-exporter|alloy' | awk '{print $1,$2,$4,$8}' | column -t
+NAMESPACE    NAME                        STATUS     NODE
+kube-system  coredns-64fd4b4794-gbk45    Running    dv-ruslanbek-tolameto-2267-server
+kube-system  helm-install-traefik-lqqrc  Completed  dv-ruslanbek-tolameto-2267-server
+kube-system  traefik-769987dbc6-8n92k    Running    dv-ruslanbek-tolameto-2267-server
+
+ruslan@k3s-server:~$ kubectl cordon dv-ruslanbek-tolameto-2267-server
+node/dv-ruslanbek-tolameto-2267-server cordoned
+
+ruslan@k3s-server:~$ kubectl drain dv-ruslanbek-tolameto-2267-server --ignore-daemonsets --delete-emptydir-data --timeout=240s 2>&1 | grep -vE '^Warning' | tail -20
+node/dv-ruslanbek-tolameto-2267-server already cordoned
+evicting pod kube-system/coredns-64fd4b4794-gbk45
+evicting pod kube-system/helm-install-traefik-lqqrc
+evicting pod kube-system/traefik-769987dbc6-8n92k
+pod/helm-install-traefik-lqqrc evicted
+pod/coredns-64fd4b4794-gbk45 evicted
+pod/traefik-769987dbc6-8n92k evicted
+node/dv-ruslanbek-tolameto-2267-server drained
+
+ruslan@k3s-server:~$ kubectl get nodes
+NAME                                STATUS                     ROLES                  AGE   VERSION
+dv-ruslanbek-tolameto-2267-agent    Ready                      <none>                 51m   v1.33.5+k3s1
+dv-ruslanbek-tolameto-2267-server   Ready,SchedulingDisabled   control-plane,master   52m   v1.33.5+k3s1
+
+ruslan@k3s-server:~$ kubectl get pods -A -o wide | grep -E 'staging|prod|traefik|coredns|eso|exporter-[0-9a-f]' | awk '{print $1,$2,$4,$8}' | column -t
+dv-ruslanbek-tolameto-2267-db          dv-ruslanbek-tolameto-2267-postgres-exporter-6d698c4d9c-qcffw  Running  dv-ruslanbek-tolameto-2267-agent
+dv-ruslanbek-tolameto-2267-monitoring  dv-ruslanbek-tolameto-2267-kps-prometheus-node-exporter-2w9tx  Running  dv-ruslanbek-tolameto-2267-agent
+dv-ruslanbek-tolameto-2267-prod        dv-ruslanbek-tolameto-2267-app-5b4f94d9fc-dvglg                Running  dv-ruslanbek-tolameto-2267-agent
+dv-ruslanbek-tolameto-2267-prod        dv-ruslanbek-tolameto-2267-app-5b4f94d9fc-dvxtd                Running  dv-ruslanbek-tolameto-2267-agent
+dv-ruslanbek-tolameto-2267-secrets     eso-588c967d75-vrpbt                                           Running  dv-ruslanbek-tolameto-2267-agent
+dv-ruslanbek-tolameto-2267-secrets     eso-cert-controller-58559dfc8d-227qs                           Running  dv-ruslanbek-tolameto-2267-agent
+dv-ruslanbek-tolameto-2267-secrets     eso-webhook-74998bd5c9-dbjbj                                   Running  dv-ruslanbek-tolameto-2267-agent
+dv-ruslanbek-tolameto-2267-staging     dv-ruslanbek-tolameto-2267-app-5b6856f747-6mhld                Running  8m30s
+dv-ruslanbek-tolameto-2267-staging     dv-ruslanbek-tolameto-2267-app-5b6856f747-pwlct                Running  dv-ruslanbek-tolameto-2267-agent
+kube-system                            coredns-64fd4b4794-2zm95                                       Running  dv-ruslanbek-tolameto-2267-agent
+kube-system                            coredns-64fd4b4794-bvfqc                                       Pending  <none>
+kube-system                            svclb-traefik-773d882e-cx4k8                                   Running  dv-ruslanbek-tolameto-2267-server
+kube-system                            svclb-traefik-773d882e-vklxv                                   Running  dv-ruslanbek-tolameto-2267-agent
+kube-system                            traefik-769987dbc6-4f8kg                                       Running  dv-ruslanbek-tolameto-2267-agent
+kube-system                            traefik-769987dbc6-8vvx9                                       Running  dv-ruslanbek-tolameto-2267-agent
+
+ruslan@k3s-server:~$ cat /root/drain-probe.txt
+HTTP probe (prod + staging, every 0.2s) during the drain: ok=1260 failed=0
+
+ruslan@k3s-server:~$ kubectl uncordon dv-ruslanbek-tolameto-2267-server
+node/dv-ruslanbek-tolameto-2267-server uncordoned
+
+ruslan@k3s-server:~$ kubectl get nodes
+NAME                                STATUS   ROLES                  AGE   VERSION
+dv-ruslanbek-tolameto-2267-agent    Ready    <none>                 54m   v1.33.5+k3s1
+dv-ruslanbek-tolameto-2267-server   Ready    control-plane,master   55m   v1.33.5+k3s1
+
+

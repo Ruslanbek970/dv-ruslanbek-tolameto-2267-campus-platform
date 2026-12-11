@@ -1,0 +1,47 @@
+ruslan@k3s-server:~$ kubectl -n dv-ruslanbek-tolameto-2267-prod get pods -o custom-columns=POD:.metadata.name,NODE:.spec.nodeName,STATUS:.status.phase
+POD                                               NODE                                STATUS
+dv-ruslanbek-tolameto-2267-app-5b4f94d9fc-9c6nh   dv-ruslanbek-tolameto-2267-server   Running
+dv-ruslanbek-tolameto-2267-app-5b4f94d9fc-dvglg   dv-ruslanbek-tolameto-2267-agent    Running
+dv-ruslanbek-tolameto-2267-app-5b4f94d9fc-dvxtd   dv-ruslanbek-tolameto-2267-agent    Running
+dv-ruslanbek-tolameto-2267-app-5b4f94d9fc-hcxnd   dv-ruslanbek-tolameto-2267-server   Running
+dv-ruslanbek-tolameto-2267-app-5b4f94d9fc-k4vls   dv-ruslanbek-tolameto-2267-server   Running
+dv-ruslanbek-tolameto-2267-app-5b4f94d9fc-l9z2c   dv-ruslanbek-tolameto-2267-agent    Running
+
+ruslan@k3s-server:~$ kubectl cordon dv-ruslanbek-tolameto-2267-server
+node/dv-ruslanbek-tolameto-2267-server cordoned
+
+ruslan@k3s-server:~$ kubectl drain dv-ruslanbek-tolameto-2267-server --ignore-daemonsets --delete-emptydir-data --timeout=240s 2>&1 | grep -vE 'Warning|^evicting pod (kube-system|dv-ruslanbek-tolameto-2267-(monitoring|secrets|db))' | tail -15
+node/dv-ruslanbek-tolameto-2267-server already cordoned
+error: unable to drain node "dv-ruslanbek-tolameto-2267-server" due to error: cannot delete cannot delete Pods that declare no controller (use --force to override): dv-ruslanbek-tolameto-2267-db/dv-ruslanbek-tolameto-2267-ops-shell, continuing command...
+There are pending nodes to be drained:
+ dv-ruslanbek-tolameto-2267-server
+cannot delete cannot delete Pods that declare no controller (use --force to override): dv-ruslanbek-tolameto-2267-db/dv-ruslanbek-tolameto-2267-ops-shell
+
+ruslan@k3s-server:~$ kubectl get nodes
+NAME                                STATUS                     ROLES                  AGE   VERSION
+dv-ruslanbek-tolameto-2267-agent    Ready                      <none>                 35m   v1.33.5+k3s1
+dv-ruslanbek-tolameto-2267-server   Ready,SchedulingDisabled   control-plane,master   35m   v1.33.5+k3s1
+
+ruslan@k3s-server:~$ kubectl -n dv-ruslanbek-tolameto-2267-prod get pods -o custom-columns=POD:.metadata.name,NODE:.spec.nodeName,STATUS:.status.phase
+POD                                               NODE                                STATUS
+dv-ruslanbek-tolameto-2267-app-5b4f94d9fc-9c6nh   dv-ruslanbek-tolameto-2267-server   Running
+dv-ruslanbek-tolameto-2267-app-5b4f94d9fc-dvglg   dv-ruslanbek-tolameto-2267-agent    Running
+dv-ruslanbek-tolameto-2267-app-5b4f94d9fc-dvxtd   dv-ruslanbek-tolameto-2267-agent    Running
+dv-ruslanbek-tolameto-2267-app-5b4f94d9fc-hcxnd   dv-ruslanbek-tolameto-2267-server   Running
+dv-ruslanbek-tolameto-2267-app-5b4f94d9fc-k4vls   dv-ruslanbek-tolameto-2267-server   Running
+dv-ruslanbek-tolameto-2267-app-5b4f94d9fc-l9z2c   dv-ruslanbek-tolameto-2267-agent    Running
+
+ruslan@k3s-server:~$ curl -s http://127.0.0.1/info
+{"app":"Startup Pitches","owner":"Ruslanbek Tolametov","version":"e7f6d9c","git_sha":"e7f6d9c","hostname":"dv-ruslanbek-tolameto-2267-app-5b4f94d9fc-9c6nh","db_engine":"postgresql","storage_backend":"s3","analytics":false}
+ruslan@k3s-server:~$ cat /root/drain-probe.txt
+HTTP probe every 0.2s during the drill: ok=777 failed=0
+
+ruslan@k3s-server:~$ kubectl uncordon dv-ruslanbek-tolameto-2267-server
+node/dv-ruslanbek-tolameto-2267-server uncordoned
+
+ruslan@k3s-server:~$ kubectl get nodes
+NAME                                STATUS   ROLES                  AGE   VERSION
+dv-ruslanbek-tolameto-2267-agent    Ready    <none>                 37m   v1.33.5+k3s1
+dv-ruslanbek-tolameto-2267-server   Ready    control-plane,master   38m   v1.33.5+k3s1
+
+
