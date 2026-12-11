@@ -50,11 +50,11 @@ output "ecr_ops_url" {
 }
 
 output "backup_bucket" {
-  value = aws_s3_bucket.backups.bucket
+  value = aws_cloudformation_stack.buckets.outputs["BackupBucket"]
 }
 
 output "files_bucket" {
-  value = aws_s3_bucket.files.bucket
+  value = aws_cloudformation_stack.buckets.outputs["FilesBucket"]
 }
 
 output "secret_names" {
