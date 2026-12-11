@@ -56,6 +56,9 @@ spec:
         pathType: Prefix
         hosts: []
       envFromSecret: grafana-datasource-pg
+      # Grafana serves from /grafana, so /metrics redirects there: scrape the sub-path directly
+      serviceMonitor:
+        path: /grafana/metrics
       sidecar:
         dashboards:
           enabled: true
