@@ -62,6 +62,7 @@ spec:
             limits: { cpu: "1", memory: 768Mi }
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
           volumeMounts:
             - { name: data, mountPath: /var/lib/postgresql }
             - { name: secrets, mountPath: /run/secrets/postgres, readOnly: true }
