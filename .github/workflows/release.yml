@@ -27,9 +27,16 @@ jobs:
             if aws ecr describe-images --repository-name "$repo" --image-ids imageTag="$GITHUB_REF_NAME" >/dev/null 2>&1; then
               echo "$repo:$GITHUB_REF_NAME exists"; continue
             fi
+            if ! aws ecr describe-images --repository-name "$repo" --image-ids imageTag="$SHA" >/dev/null 2>&1; then
+              # docs-only commits are not built by cd.yml: build this commit once, tagged with its SHA
+              REGISTRY="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.${AWS_REGION}.amazonaws.com"
+              aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$REGISTRY"
+              file=Dockerfile; [ "$img" = campus-ops ] && file=ops/Dockerfile
+              docker build --pull -f "$file" -t "$REGISTRY/$repo:$SHA" .
+              docker push "$REGISTRY/$repo:$SHA"
+            fi
             manifest="$(aws ecr batch-get-image --repository-name "$repo" --image-ids imageTag="$SHA" \
               --query 'images[0].imageManifest' --output text)"
-            [ "$manifest" != "None" ] || { echo "no image $repo:$SHA, merge to main first"; exit 1; }
             aws ecr put-image --repository-name "$repo" --image-tag "$GITHUB_REF_NAME" --image-manifest "$manifest" >/dev/null
             aws ecr describe-images --repository-name "$repo" --image-ids imageTag="$GITHUB_REF_NAME" \
               --query 'imageDetails[0].[imageTags,imageDigest]' --output text

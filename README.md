@@ -1,137 +1,192 @@
 # Startup Pitches — campus platform (`dv-ruslanbek-tolameto-2267`)
 
-CSS4003 DevOps 2 final project, **Ruslanbek Tolametov**. Founders post startup pitches; the platform around the app is the project.
+CSS4003 DevOps 2 final project, **Ruslanbek Tolametov**.
 
----
+A small FastAPI service where founders post **startup pitches** (title + pitch text + an optional
+deck file), and the production platform around it: Terraform on AWS, a two-node k3s cluster,
+a self-hosted PostgreSQL with least-privilege roles and nightly backups, secrets in AWS Secrets
+Manager, CI security gates, Prometheus/Grafana monitoring, Loki/Alloy logging and GitHub Actions CD.
 
-# campus-app — final project template
+- **Live (while the Learner Lab session runs):** http://184.198.240.248/ · staging http://184.198.240.248/staging/ · Grafana http://184.198.240.248/grafana/ (the IP is `terraform output ingress_ip`)
+- **Demo video (3–5 min):** _link added after recording_
+- **Report:** `report/` · **ADRs:** [`docs/adr/`](docs/adr) · **Changelog:** [CHANGELOG.md](CHANGELOG.md)
 
-> **CSS4003 DevOps 2 — Final Project template (Narxoz University).** Click **“Use this template”** to create your own public repo.
-> Assignment: [final-project.pdf](https://weeebdev-edu.github.io/css4003/pdfs/final-project.pdf) · Rubric: [final-project-rubric.pdf](https://weeebdev-edu.github.io/css4003/pdfs/final-project-rubric.pdf) · Report template: [final-project-report-template.pdf](https://weeebdev-edu.github.io/css4003/pdfs/final-project-report-template.pdf) · Free tier guide: [free-tier-guide.pdf](https://weeebdev-edu.github.io/css4003/pdfs/free-tier-guide.pdf)
+## My variant
 
+| Field | Value | Where it is applied |
+|---|---|---|
+| theme | Startup pitches | `APP_NAME=Startup Pitches` in [k8s/app/base/kustomization.yaml](k8s/app/base/kustomization.yaml), home page, this README |
+| resource_prefix | `dv-ruslanbek-tolameto-2267` | every AWS name ([infra/terraform](infra/terraform)), namespaces and objects in [k8s/](k8s) |
+| vpc_cidr | `10.135.0.0/16` | [variables.tf](infra/terraform/variables.tf): VPC, public `10.135.1.0/24`, private `10.135.11.0/24` |
+| db_engine | postgresql | PostgreSQL 18 StatefulSet [k8s/db/postgres.yaml](k8s/db/postgres.yaml) |
+| clickhouse_required | no | not deployed |
+| cluster | k3s-2-nodes | server + agent EC2, [compute.tf](infra/terraform/compute.tf) |
+| logging_stack | loki-alloy | [k8s/platform/loki.yaml](k8s/platform/loki.yaml), [alloy.yaml](k8s/platform/alloy.yaml) |
+| password_min_length | 14 | `passwordcheck.min_password_length=14` in PostgreSQL, `PASSWORD_MIN_LENGTH=14`, CI job |
+| password_require_symbol | no | `PASSWORD_REQUIRE_SYMBOL=false`, [ops/check-password-policy.sh](ops/check-password-policy.sh) |
+| hpa_cpu_target | 60 | [k8s/app/base/hpa.yaml](k8s/app/base/hpa.yaml) |
+| alert_error_rate_pct | 4 | `CampusHighErrorRate` in [monitoring/alerts](monitoring/alerts/campus-alerts.yaml) |
+| alert_p95_ms | 500 | `CampusHighLatencyP95` in [monitoring/alerts](monitoring/alerts/campus-alerts.yaml) |
+| backup_cron_utc | `24 2 * * *` | [k8s/db/backup-cronjob.yaml](k8s/db/backup-cronjob.yaml) |
+| backup_retention_days | 14 | S3 lifecycle rule in [storage.tf](infra/terraform/storage.tf) |
 
-A small, production-shaped web service that you **deploy and operate** for your
-final project. The app is done for you, already observable and configurable.
-Your job is everything around it: infrastructure, containers, orchestration,
-CI/CD, secrets, monitoring, logging, security and the database.
+## Architecture
 
-Click **Use this template** to create your own repository (public, so it works
-as a portfolio). Read your course's final-project assignment for the exact
-requirements and your personal variant.
+```mermaid
+flowchart LR
+  user([Users]) -->|HTTP 80/443| eip[Elastic IP]
+  dev([Developer]) -->|PR / tag| gh[GitHub<br/>CI gates + Environments]
 
-## What the app does
+  subgraph aws[AWS us-east-1 · VPC 10.135.0.0/16]
+    subgraph pub[Public subnet 10.135.1.0/24]
+      eip --> srv
+      srv["k3s server · t3.medium<br/>Traefik ingress · NAT instance<br/>app pods · ESO<br/>GitHub runner"]
+    end
+    subgraph priv[Private subnet 10.135.11.0/24 · no public IP]
+      agt["k3s agent · t3.large<br/>PostgreSQL 18 StatefulSet + PVC<br/>Prometheus · Alertmanager · Grafana<br/>Loki · app pods"]
+    end
+    agt -->|egress via NAT instance| srv
+    ecr[(ECR<br/>campus-app / campus-ops)]
+    sm[(Secrets Manager)]
+    s3b[(S3 backups<br/>14-day lifecycle)]
+    s3f[(S3 files)]
+  end
 
-- Stores **items** (title, description) in a relational database:
-  **PostgreSQL** or **MySQL**.
-- Stores **attachments** in object storage: a local folder, **Amazon S3** or
-  **Google Cloud Storage**.
-- Optionally records every write as an event in **ClickHouse** (analytics).
-- Exposes **health checks**, **Prometheus metrics** and **JSON logs**.
-- Has a **password policy checker** you can use in your security checks.
-
-## Run it locally (5 minutes)
-
-You need Docker with Compose.
-
-```bash
-cp .env.example .env            # edit the values; never commit .env
-docker compose up --build       # app + PostgreSQL
-curl localhost:8000/readyz      # {"ready":true,...}
-curl -X POST localhost:8000/api/items -H 'content-type: application/json' -d '{"title":"hello"}'
+  gh -->|jobs| srv
+  srv -->|push sha / semver| ecr
+  srv & agt -.->|pull via instance role| ecr
+  sm -->|External Secrets| srv
+  agt -->|pg_dump 02:24 UTC| s3b
+  srv -->|attachments| s3f
 ```
 
-Other local setups:
+| What | Where | Why |
+|---|---|---|
+| Ingress (Traefik) | server node, Elastic IP, only 80/443 open | the only thing reachable from the internet |
+| NAT for the private subnet | server node (iptables MASQUERADE, source/dest check off) | no $33/month NAT gateway (free-tier guide) |
+| App (`Deployment`, 2–6 pods, HPA 60 %) | both nodes, spread by topology constraint | survives a node drain |
+| PostgreSQL 18 (`StatefulSet` + PVC) | agent node in the private subnet, `ClusterIP` + NetworkPolicy | never public |
+| Prometheus, Grafana, Loki | agent node (PVCs) | data stays private |
+| CI runner (self-hosted) | server node, instance role | CD without cloud keys |
 
-```bash
-# MySQL instead of PostgreSQL: switch DB_URL in .env to the mysql line, then
-docker compose --profile mysql up --build
-# ClickHouse analytics: uncomment CLICKHOUSE_URL in .env, then
-docker compose --profile clickhouse up --build
-# Prometheus (:9090) + Grafana (:3000, admin / GRAFANA_ADMIN_PASSWORD) with a ready dashboard
-docker compose --profile monitoring up --build
-# Port already taken on your machine? APP_PORT=8080 GRAFANA_PORT=3300 docker compose ...
+Nodes have no SSH key and port 22 is closed: they are managed with SSM Run Command / Session Manager.
+Every pod and node uses the Learner Lab instance role (`LabInstanceProfile`); there are no AWS keys on
+any VM, in any pod or in GitHub.
+
+## Repository layout
+
+```
+app/, tests/             the FastAPI service (template app + variant password policy + pitches home page)
+Dockerfile, compose.yaml multi-stage non-root image; local development stack
+infra/terraform/         VPC, subnets, NAT, security groups, EC2 (k3s), EIP, ECR, S3, Secrets Manager
+k8s/platform/            namespaces + k3s HelmCharts: External Secrets, kube-prometheus-stack, Loki, Alloy
+k8s/platform/crd/        ClusterSecretStore, Grafana secrets, alert rules, dashboards
+k8s/db/                  PostgreSQL StatefulSet, exporter, backup CronJob, NetworkPolicy, db-init Job
+k8s/app/                 Kustomize base + overlays staging / prod
+monitoring/              PrometheusRule (alerts) and the Grafana dashboard JSON
+sql/                     roles + schema for PostgreSQL (admin / app_rw / app_ro)
+ops/                     backup, restore, healthcheck, deploy, rotation, bootstrap and CI scripts
+.github/workflows/       ci.yml, cd.yml, release.yml, rollback.yml
+docs/adr/                architecture decision records
 ```
 
-Run the tests and the linter without Docker:
+## Deploy from zero
+
+Requirements: AWS CLI with Learner Lab credentials (or CloudShell), Terraform >= 1.10, a GitHub
+token that can create a runner registration token.
 
 ```bash
+ops/tf-backend.sh                                  # once: S3 bucket for the Terraform state
+cd infra/terraform && terraform init && terraform apply   # VPC, nodes, ECR, buckets, secret placeholders
+cd ../.. && ops/seed-secrets.sh                    # random values into Secrets Manager (never printed)
+# user data installs k3s on both nodes and runs ops/bootstrap-cluster.sh (platform charts) by itself
+
+# register the CI runner on the server (token is valid 1 hour)
+# token from Settings -> Actions -> Runners -> New self-hosted runner
+TOKEN=<registration token>
+aws ssm send-command --instance-ids "$(terraform -chdir=infra/terraform output -raw server_instance_id)" \
+  --document-name AWS-RunShellScript --parameters "commands=['bash /opt/campus-platform/ops/install-runner.sh $TOKEN']"
+
+gh workflow run cd.yml                             # build, push <sha>, deploy staging
+git tag v1.0.0 && git push origin v1.0.0           # promote the same image to prod (approve in GitHub)
+```
+
+Shell on a node without SSH: `aws ssm start-session --target <instance-id>`.
+
+## Roll back
+
+- one workflow run: **Actions → rollback → Run workflow** (`environment=prod`, `tag=v1.0.0`), or
+  `gh workflow run rollback.yml -f environment=prod -f tag=v1.0.0`
+- one command on the server: `kubectl -n dv-ruslanbek-tolameto-2267-prod rollout undo deployment/dv-ruslanbek-tolameto-2267-app`
+- a failed rollout is rolled back automatically by `ops/deploy.sh`.
+
+## Operations
+
+| Task | Command |
+|---|---|
+| health check | `ops/healthcheck.sh http://<ingress-ip> [expected-version]` |
+| backup now | `kubectl -n dv-ruslanbek-tolameto-2267-db create job --from=cronjob/dv-ruslanbek-tolameto-2267-postgres-backup backup-manual` |
+| restore latest | `kubectl -n dv-ruslanbek-tolameto-2267-db run restore --rm -i --image=<ecr>/dv-ruslanbek-tolameto-2267-campus-ops:<tag> ... -- restore.sh campus` (see report §7) |
+| rotate a DB password | `ops/rotate-db-password.sh app_rw` (on the server) |
+| least-privilege test | `db-privileges-test.sh` inside the campus-ops image |
+| load test / HPA | `ops/load-test.sh 180s 40 prod` then `kubectl get hpa -w` |
+
+### Troubleshooting: the app is down
+
+1. `ops/healthcheck.sh http://<ip>` — which layer fails: `healthz` (process), `readyz` (DB/S3) or the version.
+2. `kubectl -n dv-ruslanbek-tolameto-2267-prod get pods -o wide` and `kubectl describe pod <pod>` —
+   CrashLoopBackOff, ImagePullBackOff (ECR credential provider), Pending (resources / node).
+3. `kubectl -n dv-ruslanbek-tolameto-2267-prod logs deploy/dv-ruslanbek-tolameto-2267-app --tail=50`,
+   or in Grafana Explore: `{namespace="dv-ruslanbek-tolameto-2267-prod"} | json | status >= 500`.
+4. `kubectl get events -A --sort-by=.lastTimestamp | tail -20`, `kubectl get nodes`, `kubectl top nodes`.
+5. On the node (`aws ssm start-session`): `systemctl status k3s` / `k3s-agent`,
+   `journalctl -u k3s -n 100`, `ss -tlnp | grep -E ':80|:443|:6443'`, `curl -s localhost/healthz`.
+6. Database: `kubectl -n dv-ruslanbek-tolameto-2267-db get pods,pvc`, `kubectl -n ... logs statefulset/dv-ruslanbek-tolameto-2267-postgres`,
+   `pg_isready` inside the pod; Grafana panel "PostgreSQL up".
+7. Bootstrap problems: `/var/log/campus-bootstrap.log` and `/var/log/cloud-init-output.log` on the node.
+
+## CI/CD and security gates
+
+| Gate | Tool | Workflow | Blocks merge |
+|---|---|---|---|
+| lint + tests | ruff, pytest | `ci.yml / lint-test` | yes |
+| secrets | gitleaks (whole history) | `ci.yml / gitleaks` | yes |
+| image | Trivy, HIGH/CRITICAL fail | `ci.yml / image-scan` | yes |
+| dependencies | pip-audit | `ci.yml / pip-audit` | yes |
+| IaC | terraform validate + `trivy config` | `ci.yml / iac-scan` | yes |
+| password policy | `ops/check-password-policy.sh` | `ci.yml / password-policy` | yes |
+
+Accepted Trivy exceptions are listed with reasons in [.trivyignore](.trivyignore).
+`main` is protected: PR required, all checks above required, no force-push, no deletion.
+
+## Monitoring and logging
+
+- Prometheus scrapes the app (`ServiceMonitor`), node-exporter, kube-state-metrics and postgres_exporter.
+- Dashboard **Startup Pitches — campus platform** ([JSON](monitoring/dashboards/campus-platform.json)):
+  RED per route, error % and p95 with the alert thresholds, pods/HPA/restarts, node CPU/memory,
+  PostgreSQL health, latest pitches via `app_ro`, app logs from Loki.
+- Alerts: 5xx > 4 %, p95 > 500 ms, pod restarts, PostgreSQL down, backup missing, disk > 85 %.
+- Logs: Alloy → Loki, 7-day retention ([ADR 0002](docs/adr/0002-logging-loki-alloy.md)).
+
+## Cost and teardown
+
+Running cost in us-east-1 (on-demand): t3.medium $0.0416/h + t3.large $0.0832/h + EBS 70 GB gp3
++ Elastic IP + 7 Secrets Manager secrets ≈ **$105/month if left on 24/7** (Pricing Calculator link in
+the report). The Learner Lab stops the VMs when a session ends, so the real spend is a few dollars. Teardown:
+`terraform destroy` removes everything except the state bucket.
+
+## Local development
+
+```bash
+cp .env.example .env && docker compose up --build    # app + PostgreSQL on :8000
 make venv && make test && make lint
 ```
 
-## Configuration (environment variables)
+## Learner Lab limitations (documented)
 
-Every setting is an environment variable. **Any secret can instead be read from
-a file**: set `NAME_FILE=/path/to/file` (this is how Kubernetes and Docker
-secrets are mounted).
-
-| Variable | Required | Example / default | Meaning |
-|---|---|---|---|
-| `SECRET_KEY` | **yes** | 48 random chars | App secret. The app refuses to start if it's missing or shorter than 32 characters. |
-| `DB_URL` | **yes** | `postgresql+psycopg://app_rw:${DB_PASSWORD}@db:5432/campus` | Database. Use `mysql+pymysql://...` for MySQL. |
-| `DB_PASSWORD` | if `DB_URL` has `${DB_PASSWORD}` | from your secret manager | Filled into `DB_URL` and URL-encoded by the app. |
-| `CLICKHOUSE_URL` | no | `clickhouse://analytics:PW@clickhouse:8123/campus` | Enables the ClickHouse events table. |
-| `STORAGE_BACKEND` | no | `local` · `s3` · `gcs` | Where attachments go. |
-| `BUCKET` | for s3/gcs | `ivanov-230103-files` | Bucket name (or a folder for `local`). |
-| `APP_NAME` | no | `campus-app` | Shown on the home page. |
-| `APP_OWNER` | no | `Ivanov Ivan (230103001)` | **Put your name and ID here.** Shown on `/` and `/info`. |
-| `APP_VERSION`, `GIT_SHA` | no | set by your CI | Shown on `/info`; useful to prove which release is running. |
-| `LOG_LEVEL`, `LOG_FORMAT` | no | `INFO`, `json` | Logging. Keep JSON in production. |
-| `PASSWORD_MIN_LENGTH` | no | `12` | Used by the password checker. |
-
-Cloud credentials are **not** configured here. boto3 (AWS) and
-google-cloud-storage (GCP) use their default credential chains: an instance
-role or service account in the cloud, `AWS_ENDPOINT_URL` for local emulators.
-Never put access keys in the image, the repo or `.env` files you commit.
-
-## Endpoints
-
-| Method & path | What it does |
-|---|---|
-| `GET /` | HTML page with app name, owner, version and the host that served it |
-| `GET /info` | JSON: version, git sha, hostname, db engine, storage backend |
-| `GET /healthz` | Liveness: the process is up (no dependencies checked) |
-| `GET /readyz` | Readiness: database and storage reachable, else **503** |
-| `GET /metrics` | Prometheus: `http_requests_total`, `http_request_duration_seconds`, `items_total`, `db_up` |
-| `GET/POST /api/items` | List (with `limit`, `offset`) / create items |
-| `GET/PUT/DELETE /api/items/{id}` | Read / update / delete one item |
-| `POST/GET /api/items/{id}/attachment` | Upload / download a file (multipart field `file`, max 10 MB) |
-| `POST /api/admin/check-password` | `{"password": "..."}` → which policy rules pass |
-
-Interactive API docs: `http://localhost:8000/docs`.
-
-## What's in the repo
-
-```
-app/                 the service (FastAPI, SQLAlchemy, prometheus-client)
-app/sql/             EXAMPLE least-privilege roles for PostgreSQL / MySQL, ClickHouse DDL
-tests/               pytest suite (uses SQLite, no services needed)
-Dockerfile           multi-stage, non-root, with HEALTHCHECK
-compose.yaml         LOCAL development only
-deploy/local/        Prometheus + Grafana config for the local monitoring profile
-.github/workflows/   ci.yml: lint + tests only
-```
-
-## What is deliberately left for you
-
-The template stops at "runs on my laptop". Your project adds, depending on your
-course and variant:
-
-- **Infrastructure as code** (Terraform) for your cloud: AWS **or** GCP.
-- **Networking**: your own VPC, subnets and firewall rules; the database is
-  never reachable from the internet.
-- **Orchestration**: Kubernetes manifests or a Helm chart (Deployment,
-  Service, Ingress, probes using `/healthz` and `/readyz`, resource limits,
-  autoscaling), or the platform your variant requires.
-- **Database**: your own PostgreSQL / MySQL (and ClickHouse if your variant
-  has it) with separate roles (`admin`, `app_rw`, `app_ro`), a password policy
-  and backups. Start from `app/sql/`, then harden it.
-- **Secrets**: a cloud secret manager (AWS Secrets Manager / SSM Parameter
-  Store, or GCP Secret Manager), delivered to the app as env vars or files.
-- **CI/CD**: extend `ci.yml` with image build, security checks (secret scan,
-  image scan, dependency audit, password policy), push to a registry, deploy
-  and rollback.
-- **Monitoring and logging**: scrape `/metrics`, dashboards, alert rules,
-  central collection of the JSON logs.
-
-Keep the app code mostly as it is: you're graded on how you build, ship, secure
-and run it, not on new features.
+- No IAM role creation: all nodes and pods use `LabInstanceProfile`; GitHub OIDC is replaced by a
+  self-hosted runner that uses the same instance role.
+- Sessions stop the VMs after a few hours; the Elastic IP keeps the address and everything comes
+  back on start.
+- The lab's SCP denies `s3:GetBucketObjectLockConfiguration`, which `aws_s3_bucket` reads on every
+  refresh, so the two buckets are declared in a Terraform-managed CloudFormation stack (`storage.tf`). `terraform destroy && terraform apply` rebuilds the platform from zero.
