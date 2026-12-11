@@ -104,11 +104,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/", response_class=HTMLResponse)
     def home():
+        with db.session() as s:
+            latest = s.scalars(select(Item).order_by(Item.id.desc()).limit(10)).all()
+        rows = (
+            "".join(f"<li><b>{html.escape(i.title)}</b> {html.escape(i.description)}</li>" for i in latest)
+            or "<li>No pitches yet</li>"
+        )
         return (
             f"<!doctype html><title>{html.escape(settings.app_name)}</title>"
             f"<h1>{html.escape(settings.app_name)}</h1>"
             f"<p>Owner: <b>{html.escape(settings.app_owner)}</b></p>"
             f"<p>Version {html.escape(settings.app_version)} · served by {html.escape(HOSTNAME)}</p>"
+            f"<h2>Latest pitches</h2><ul>{rows}</ul>"
         )
 
     @app.get("/info")
@@ -212,7 +219,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/admin/check-password")
     def password_policy(body: PasswordIn):
-        return check_password(body.password, settings.password_min_length)
+        return check_password(body.password, settings.password_min_length, settings.password_require_symbol)
 
     return app
 
