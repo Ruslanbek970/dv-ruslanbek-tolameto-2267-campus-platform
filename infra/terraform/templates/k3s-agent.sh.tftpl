@@ -1,0 +1,39 @@
+#!/bin/bash
+# k3s AGENT bootstrap (EC2 user data, rendered by Terraform). Private subnet, egress via the server (NAT instance).
+set -euo pipefail
+exec > >(tee -a /var/log/campus-bootstrap.log) 2>&1
+echo "bootstrap start $(date -u +%FT%TZ)"
+
+# egress goes through the server (NAT instance): wait until it forwards
+until curl -s --max-time 5 -o /dev/null https://aws.amazon.com; do echo "waiting for NAT"; sleep 10; done
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -y
+apt-get install -y unzip jq curl
+
+curl -sSfL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscli.zip
+unzip -q /tmp/awscli.zip -d /tmp && /tmp/aws/install --update
+
+mkdir -p /var/lib/rancher/credentialprovider/bin
+curl -sSfL https://artifacts.k8s.io/binaries/cloud-provider-aws/v1.31.0/linux/amd64/ecr-credential-provider-linux-amd64 \
+  -o /var/lib/rancher/credentialprovider/bin/ecr-credential-provider
+chmod 0755 /var/lib/rancher/credentialprovider/bin/ecr-credential-provider
+cat > /var/lib/rancher/credentialprovider/config.yaml <<'CFG'
+apiVersion: kubelet.config.k8s.io/v1
+kind: CredentialProviderConfig
+providers:
+  - name: ecr-credential-provider
+    matchImages: ["*.dkr.ecr.*.amazonaws.com"]
+    defaultCacheDuration: "6h"
+    apiVersion: credentialprovider.kubelet.k8s.io/v1
+CFG
+
+TOKEN=$(aws secretsmanager get-secret-value --region ${region} --secret-id ${token_id} --query SecretString --output text)
+
+# wait for the server API to answer before joining
+until curl -sk --max-time 3 https://${server_ip}:6443/ping >/dev/null; do sleep 5; done
+
+curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION='${k3s_version}' K3S_URL="https://${server_ip}:6443" K3S_TOKEN="$TOKEN" sh -s - agent \
+  --node-name ${prefix}-agent \
+  --node-label tier=private
+echo "bootstrap done $(date -u +%FT%TZ)"
