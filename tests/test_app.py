@@ -86,3 +86,18 @@ def test_secrets_from_files(tmp_path, monkeypatch):
     assert s.secret_key == GOOD_KEY
     assert s.db_url == "postgresql+psycopg://app_rw:p%40ss%2Fword@db:5432/campus"
     assert s.db_engine == "postgresql"
+
+
+def test_password_policy_variant(monkeypatch, tmp_path):
+    """Variant: min length 14, symbol not required."""
+    monkeypatch.setenv("SECRET_KEY", GOOD_KEY)
+    monkeypatch.setenv("DB_URL", "sqlite://")
+    monkeypatch.setenv("BUCKET", str(tmp_path / "uploads"))
+    monkeypatch.setenv("PASSWORD_MIN_LENGTH", "14")
+    monkeypatch.setenv("PASSWORD_REQUIRE_SYMBOL", "false")
+    with TestClient(create_app()) as c:
+        check = lambda pw: c.post("/api/admin/check-password", json={"password": pw}).json()  # noqa: E731
+        assert check("PitchDeck2026Seed")["ok"] is True  # 17 chars, no symbol: allowed
+        assert check("PitchDeck2026")["ok"] is False  # 13 chars: too short
+        assert check("pitchdeck2026seed")["ok"] is False  # no upper case
+        assert check("PitchDeck2026")["min_length"] == 14

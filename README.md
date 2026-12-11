@@ -1,3 +1,9 @@
+# Startup Pitches — campus platform (`dv-ruslanbek-tolameto-2267`)
+
+CSS4003 DevOps 2 final project, **Ruslanbek Tolametov**. Founders post startup pitches; the platform around the app is the project.
+
+---
+
 # campus-app — final project template
 
 > **CSS4003 DevOps 2 — Final Project template (Narxoz University).** Click **“Use this template”** to create your own public repo.
