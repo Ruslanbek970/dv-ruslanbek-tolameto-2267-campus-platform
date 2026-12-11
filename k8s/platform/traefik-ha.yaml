@@ -1,0 +1,37 @@
+# Node-drain drill (2026-12-11) found the bundled Traefik as a single point of failure:
+# with one replica, draining its node gave 97 failed probes out of 1094 while the new pod started.
+# Two replicas on different nodes plus a PDB keep one ingress pod up during a drain.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    deployment:
+      replicas: 2
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
+    affinity:
+      podAntiAffinity:
+        # preferred, not required: with 2 nodes a required rule would block the rolling-update surge pod
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: traefik
+---
+# CoreDNS is scaled to 2 by ops/bootstrap-cluster.sh; this PDB stops a drain from evicting both.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: coredns
+  namespace: kube-system
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      k8s-app: kube-dns
