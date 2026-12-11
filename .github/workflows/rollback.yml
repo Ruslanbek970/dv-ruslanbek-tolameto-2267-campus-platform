@@ -1,0 +1,39 @@
+# Rollback in one workflow run: redeploy any earlier immutable tag (prod needs approval).
+# The quick alternative on the server: kubectl -n <prefix>-prod rollout undo deployment/<prefix>-app
+name: rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Where to roll back"
+        type: choice
+        options: [prod, staging]
+        default: prod
+      tag:
+        description: "Image tag to redeploy (e.g. v1.0.0 or a git SHA)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  PREFIX: dv-ruslanbek-tolameto-2267
+  AWS_REGION: us-east-1
+
+jobs:
+  rollback:
+    runs-on: [self-hosted, dv-ruslanbek-tolameto-2267]
+    environment:
+      name: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: redeploy the requested tag
+        env:
+          TARGET_ENV: ${{ inputs.environment }}
+          TARGET_TAG: ${{ inputs.tag }}
+        run: ops/deploy.sh "$TARGET_ENV" "$TARGET_TAG"

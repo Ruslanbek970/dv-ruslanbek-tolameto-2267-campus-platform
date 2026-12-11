@@ -28,6 +28,9 @@ if [[ -n "${PGPASSFILE_SECRET:-}" ]]; then
   PGPASSWORD="$(cat "$PGPASSFILE_SECRET")"
   export PGPASSWORD
 fi
+# a fresh pod may not reach the database for a few seconds (network policy sync)
+for _ in $(seq 1 30); do pg_isready -q && break; sleep 2; done
+pg_isready -q || { echo "[${0##*/}] ERROR: ${PGHOST} is not reachable" >&2; exit 2; }
 DATABASES="${DATABASES:-campus}"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 WORKDIR="$(mktemp -d)"
