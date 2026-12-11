@@ -1,0 +1,22 @@
+# Only the app namespaces, monitoring and this namespace may reach PostgreSQL.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dv-ruslanbek-tolameto-2267-postgres-ingress
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: postgres }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values:
+                  - dv-ruslanbek-tolameto-2267-prod
+                  - dv-ruslanbek-tolameto-2267-staging
+                  - dv-ruslanbek-tolameto-2267-monitoring
+                  - dv-ruslanbek-tolameto-2267-db
+      ports:
+        - { protocol: TCP, port: 5432 }
