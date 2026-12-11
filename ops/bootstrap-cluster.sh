@@ -12,6 +12,9 @@ export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
 
 echo "[bootstrap] platform charts"
 kubectl apply -k "$ROOT/k8s/platform"
+# k3s ships CoreDNS with 1 replica; 2 replicas + the PDB in traefik-ha.yaml survive a node drain.
+# (k3s re-applies its CoreDNS manifest on a server restart, so this runs on every bootstrap.)
+kubectl -n kube-system scale deployment coredns --replicas=2
 
 echo "[bootstrap] waiting for CRDs"
 crds=(clustersecretstores.external-secrets.io externalsecrets.external-secrets.io
