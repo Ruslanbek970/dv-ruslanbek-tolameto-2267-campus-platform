@@ -1,0 +1,77 @@
+#!/bin/bash
+# k3s SERVER bootstrap (EC2 user data, rendered by Terraform). Runs once at first boot.
+set -euo pipefail
+exec > >(tee -a /var/log/campus-bootstrap.log) 2>&1
+echo "bootstrap start $(date -u +%FT%TZ)"
+
+# 1. NAT instance for the private subnet (agent egress), re-applied on every boot
+cat > /usr/local/sbin/campus-nat.sh <<'NAT'
+#!/bin/bash
+set -euo pipefail
+IF=$(ip route show default | awk '{print $5; exit}')
+sysctl -qw net.ipv4.ip_forward=1
+iptables -t nat -C POSTROUTING -s ${private_cidr} -o "$IF" -j MASQUERADE 2>/dev/null || iptables -t nat -A POSTROUTING -s ${private_cidr} -o "$IF" -j MASQUERADE
+iptables -C FORWARD -s ${private_cidr} -j ACCEPT 2>/dev/null || iptables -I FORWARD 1 -s ${private_cidr} -j ACCEPT
+iptables -C FORWARD -d ${private_cidr} -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT 2>/dev/null || iptables -I FORWARD 1 -d ${private_cidr} -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+NAT
+chmod 0755 /usr/local/sbin/campus-nat.sh
+cat > /etc/systemd/system/campus-nat.service <<'UNIT'
+[Unit]
+Description=NAT for the private subnet (campus platform)
+After=network-online.target docker.service k3s.service
+Wants=network-online.target
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/campus-nat.sh
+[Install]
+WantedBy=multi-user.target
+UNIT
+echo 'net.ipv4.ip_forward=1' > /etc/sysctl.d/90-campus-nat.conf
+/usr/local/sbin/campus-nat.sh
+systemctl daemon-reload && systemctl enable campus-nat.service
+
+# 2. packages
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -y
+apt-get install -y unzip jq git curl docker.io
+systemctl enable --now docker
+
+# AWS CLI v2 (uses the instance role, no keys)
+curl -sSfL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscli.zip
+unzip -q /tmp/awscli.zip -d /tmp && /tmp/aws/install --update
+
+# kubelet image credential provider for ECR: nodes pull from ECR with the instance role
+mkdir -p /var/lib/rancher/credentialprovider/bin
+curl -sSfL https://artifacts.k8s.io/binaries/cloud-provider-aws/v1.31.0/linux/amd64/ecr-credential-provider-linux-amd64 \
+  -o /var/lib/rancher/credentialprovider/bin/ecr-credential-provider
+chmod 0755 /var/lib/rancher/credentialprovider/bin/ecr-credential-provider
+cat > /var/lib/rancher/credentialprovider/config.yaml <<'CFG'
+apiVersion: kubelet.config.k8s.io/v1
+kind: CredentialProviderConfig
+providers:
+  - name: ecr-credential-provider
+    matchImages: ["*.dkr.ecr.*.amazonaws.com"]
+    defaultCacheDuration: "6h"
+    apiVersion: credentialprovider.kubelet.k8s.io/v1
+CFG
+
+TOKEN=$(aws secretsmanager get-secret-value --region ${region} --secret-id ${token_id} --query SecretString --output text)
+IMDS_TOKEN=$(curl -sS -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 300')
+PRIVATE_IP=$(curl -sS -H "X-aws-ec2-metadata-token: $IMDS_TOKEN" http://169.254.169.254/latest/meta-data/local-ipv4)
+
+curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION='${k3s_version}' K3S_TOKEN="$TOKEN" sh -s - server \
+  --node-name ${prefix}-server \
+  --node-label tier=public \
+  --node-ip "$PRIVATE_IP" \
+  --write-kubeconfig-mode 0600 \
+  --secrets-encryption
+
+until /usr/local/bin/kubectl get nodes >/dev/null 2>&1; do sleep 5; done
+systemctl restart campus-nat.service   # docker and k3s rewrote the FORWARD chain
+echo "k3s server is up"
+
+# Bring the platform (namespaces, ESO, monitoring, logging, database) from git
+git clone --depth 1 ${repo_url} /opt/campus-platform
+PREFIX=${prefix} REGION=${region} bash /opt/campus-platform/ops/bootstrap-cluster.sh
+echo "bootstrap done $(date -u +%FT%TZ)"
