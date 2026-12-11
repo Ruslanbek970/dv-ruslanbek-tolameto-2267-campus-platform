@@ -50,15 +50,21 @@ spec:
             - { name: POSTGRES_DB, value: postgres }
           ports:
             - { name: postgres, containerPort: 5432 }
+          # Load test 2026-12-11: with the agent at 100 % CPU, pg_isready went over the default 1 s
+          # timeout 3 times and the kubelet restarted a healthy database (57 "connection refused").
+          # Longer timeouts and a bigger CPU request (more CPU shares under contention) fix that.
           readinessProbe:
             exec: { command: ["pg_isready", "-U", "postgres", "-h", "127.0.0.1"] }
             periodSeconds: 10
+            timeoutSeconds: 5
           livenessProbe:
             exec: { command: ["pg_isready", "-U", "postgres", "-h", "127.0.0.1"] }
             initialDelaySeconds: 30
             periodSeconds: 20
+            timeoutSeconds: 10
+            failureThreshold: 6
           resources:
-            requests: { cpu: 100m, memory: 256Mi }
+            requests: { cpu: 500m, memory: 256Mi }
             limits: { cpu: "1", memory: 768Mi }
           securityContext:
             allowPrivilegeEscalation: false
