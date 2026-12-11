@@ -1,0 +1,28 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dv-ruslanbek-tolameto-2267-staging
+resources:
+  - ../../base
+  - middleware.yaml
+configMapGenerator:
+  - name: dv-ruslanbek-tolameto-2267-app-config
+    behavior: merge
+    literals:
+      - APP_NAME=Startup Pitches (staging)
+      - DB_URL=postgresql+psycopg://app_rw:${DB_PASSWORD}@dv-ruslanbek-tolameto-2267-postgres.dv-ruslanbek-tolameto-2267-db.svc:5432/campus_staging
+patches:
+  # staging is reachable under /staging (prefix stripped by Traefik), 1-3 replicas
+  - target: { kind: Ingress }
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/http/paths/0/path
+        value: /staging
+      - op: add
+        path: /metadata/annotations
+        value:
+          traefik.ingress.kubernetes.io/router.middlewares: dv-ruslanbek-tolameto-2267-staging-dv-ruslanbek-tolameto-2267-strip-staging@kubernetescrd
+  - target: { kind: HorizontalPodAutoscaler }
+    patch: |-
+      - op: replace
+        path: /spec/maxReplicas
+        value: 3

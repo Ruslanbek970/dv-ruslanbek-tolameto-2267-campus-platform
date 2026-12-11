@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dv-ruslanbek-tolameto-2267-prod
+resources:
+  - ../../base
+configMapGenerator:
+  - name: dv-ruslanbek-tolameto-2267-app-config
+    behavior: merge
+    literals:
+      - DB_URL=postgresql+psycopg://app_rw:${DB_PASSWORD}@dv-ruslanbek-tolameto-2267-postgres.dv-ruslanbek-tolameto-2267-db.svc:5432/campus

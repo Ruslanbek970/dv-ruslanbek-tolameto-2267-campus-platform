@@ -1,0 +1,87 @@
+# Prometheus + Alertmanager + Grafana + node-exporter + kube-state-metrics.
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: dv-ruslanbek-tolameto-2267-kps
+  namespace: kube-system
+spec:
+  repo: https://prometheus-community.github.io/helm-charts
+  chart: kube-prometheus-stack
+  targetNamespace: dv-ruslanbek-tolameto-2267-monitoring
+  valuesContent: |-
+    fullnameOverride: kps
+    # k3s runs these inside the k3s process, there is nothing to scrape separately
+    kubeControllerManager: { enabled: false }
+    kubeScheduler: { enabled: false }
+    kubeProxy: { enabled: false }
+    kubeEtcd: { enabled: false }
+    prometheus:
+      prometheusSpec:
+        # pick up ServiceMonitors / PrometheusRules from every namespace
+        serviceMonitorSelectorNilUsesHelmValues: false
+        podMonitorSelectorNilUsesHelmValues: false
+        ruleSelectorNilUsesHelmValues: false
+        retention: 7d
+        nodeSelector: { tier: private }
+        resources:
+          requests: { cpu: 100m, memory: 512Mi }
+          limits: { memory: 1536Mi }
+        storageSpec:
+          volumeClaimTemplate:
+            spec:
+              accessModes: ["ReadWriteOnce"]
+              resources: { requests: { storage: 8Gi } }
+    alertmanager:
+      alertmanagerSpec:
+        nodeSelector: { tier: private }
+        resources:
+          requests: { cpu: 10m, memory: 32Mi }
+          limits: { memory: 128Mi }
+    grafana:
+      admin:
+        existingSecret: grafana-admin   # synced from Secrets Manager by ESO
+        userKey: admin-user
+        passwordKey: admin-password
+      nodeSelector: { tier: private }
+      persistence: { enabled: false }   # dashboards and datasources are provisioned from git
+      grafana.ini:
+        server:
+          root_url: "%(protocol)s://%(domain)s/grafana/"
+          serve_from_sub_path: true
+        analytics: { check_for_updates: false, reporting_enabled: false }
+      ingress:
+        enabled: true
+        ingressClassName: traefik
+        path: /grafana
+        pathType: Prefix
+        hosts: []
+      envFromSecret: grafana-datasource-pg
+      sidecar:
+        dashboards:
+          enabled: true
+          label: grafana_dashboard
+          searchNamespace: ALL
+      additionalDataSources:
+        - name: Loki
+          uid: loki
+          type: loki
+          url: http://loki.dv-ruslanbek-tolameto-2267-monitoring.svc:3100
+          jsonData: { maxLines: 1000 }
+        - name: PostgreSQL (app_ro)
+          uid: postgres
+          type: grafana-postgresql-datasource
+          url: dv-ruslanbek-tolameto-2267-postgres.dv-ruslanbek-tolameto-2267-db.svc:5432
+          user: app_ro
+          jsonData: { database: campus, sslmode: disable, postgresVersion: 1800 }
+          secureJsonData: { password: "$PG_APP_RO_PASSWORD" }
+      resources:
+        requests: { cpu: 50m, memory: 128Mi }
+        limits: { memory: 384Mi }
+    kube-state-metrics:
+      resources:
+        requests: { cpu: 10m, memory: 32Mi }
+        limits: { memory: 128Mi }
+    prometheus-node-exporter:
+      resources:
+        requests: { cpu: 10m, memory: 24Mi }
+        limits: { memory: 64Mi }

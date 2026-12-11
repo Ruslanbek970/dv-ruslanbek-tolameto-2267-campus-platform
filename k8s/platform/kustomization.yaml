@@ -1,0 +1,10 @@
+# Platform layer, applied by ops/bootstrap-cluster.sh at first boot of the server.
+# Stage 1 (namespaces + Helm charts) is applied first, then the CRD-based objects.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespaces.yaml
+  - external-secrets.yaml
+  - kube-prometheus-stack.yaml
+  - loki.yaml
+  - alloy.yaml
