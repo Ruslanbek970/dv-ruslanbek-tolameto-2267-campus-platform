@@ -18,3 +18,10 @@ data/
 # keys
 *.pem
 *.key
+# generated deploy overlays, kubeconfigs, cloud credentials
+.deploy/
+*.kubeconfig
+kubeconfig*
+.aws/
+credentials
+*.tfplan
