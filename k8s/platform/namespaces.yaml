@@ -1,0 +1,30 @@
+# Every namespace starts with the variant resource_prefix.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dv-ruslanbek-tolameto-2267-prod
+  labels: { tier: app, env: prod }
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dv-ruslanbek-tolameto-2267-staging
+  labels: { tier: app, env: staging }
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dv-ruslanbek-tolameto-2267-db
+  labels: { tier: data }
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dv-ruslanbek-tolameto-2267-monitoring
+  labels: { tier: observability }
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dv-ruslanbek-tolameto-2267-secrets
+  labels: { tier: platform }

@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dv-ruslanbek-tolameto-2267-app
+  labels: { app.kubernetes.io/name: campus-app }
+spec:
+  replicas: 2
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels: { app.kubernetes.io/name: campus-app }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }   # zero-downtime rollout
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: campus-app }
+    spec:
+      terminationGracePeriodSeconds: 30
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app.kubernetes.io/name: campus-app }
+      containers:
+        - name: app
+          image: campus-app   # replaced by ops/deploy.sh with <ECR>/<prefix>-campus-app:<git sha | semver>
+          ports:
+            - { name: http, containerPort: 8000 }
+          envFrom:
+            - configMapRef: { name: dv-ruslanbek-tolameto-2267-app-config }
+          env:
+            # secrets are files mounted from a Secret synced from AWS Secrets Manager
+            - { name: DB_PASSWORD_FILE, value: /run/secrets/app/DB_PASSWORD }
+            - { name: SECRET_KEY_FILE, value: /run/secrets/app/SECRET_KEY }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+            failureThreshold: 2
+          lifecycle:
+            # let Traefik drop the endpoint before the process stops: no failed requests on rollout
+            preStop:
+              exec: { command: ["sleep", "5"] }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: secrets, mountPath: /run/secrets/app, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: secrets
+          secret: { secretName: dv-ruslanbek-tolameto-2267-app-secrets }
+        - name: tmp
+          emptyDir: {}

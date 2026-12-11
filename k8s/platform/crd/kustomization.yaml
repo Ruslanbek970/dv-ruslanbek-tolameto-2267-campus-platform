@@ -1,0 +1,7 @@
+# Objects that need CRDs installed by the charts in ../ (ESO, Prometheus Operator).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - secret-store.yaml
+  - ../../../monitoring/alerts
+  - ../../../monitoring/dashboards

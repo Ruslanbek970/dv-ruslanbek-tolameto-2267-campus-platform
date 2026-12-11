@@ -1,0 +1,57 @@
+# Alert rules. Thresholds come from the personal variant:
+#   alert_error_rate_pct = 4  ->  5xx share > 4 %
+#   alert_p95_ms         = 500 -> p95 latency > 0.5 s
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: dv-ruslanbek-tolameto-2267-campus-alerts
+  namespace: dv-ruslanbek-tolameto-2267-monitoring
+spec:
+  groups:
+    - name: campus-app.red
+      rules:
+        - record: campus:http_requests:rate5m
+          expr: sum by (namespace) (rate(http_requests_total{route!~"/metrics|/healthz|/readyz"}[5m]))
+        - record: campus:http_errors_5xx:rate5m
+          expr: sum by (namespace) (rate(http_requests_total{route!~"/metrics|/healthz|/readyz",status=~"5.."}[5m]))
+        - alert: CampusHighErrorRate
+          expr: 100 * campus:http_errors_5xx:rate5m / campus:http_requests:rate5m > 4
+          for: 2m
+          labels: { severity: critical }
+          annotations:
+            summary: "5xx error rate above 4% in {{ $labels.namespace }}"
+            description: "{{ $value | printf \"%.1f\" }}% of requests fail with 5xx (threshold 4%)."
+        - alert: CampusHighLatencyP95
+          expr: |
+            histogram_quantile(0.95,
+              sum by (le, namespace) (rate(http_request_duration_seconds_bucket{route!~"/metrics|/healthz|/readyz"}[5m]))
+            ) > 0.5
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "p95 latency above 500 ms in {{ $labels.namespace }}"
+            description: "p95 is {{ $value | humanizeDuration }} (threshold 500ms)."
+    - name: campus-platform.health
+      rules:
+        - alert: CampusPodRestarting
+          expr: increase(kube_pod_container_status_restarts_total{namespace=~"dv-ruslanbek-tolameto-2267-.*"}[15m]) > 2
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} restarted more than twice in 15 minutes"
+        - alert: PostgresDown
+          expr: max(pg_up) == 0 or absent(pg_up)
+          for: 1m
+          labels: { severity: critical }
+          annotations:
+            summary: "PostgreSQL does not answer the exporter"
+        - alert: PostgresBackupMissing
+          expr: time() - max(kube_cronjob_status_last_successful_time{cronjob=~".*postgres-backup"}) > 26 * 3600
+          labels: { severity: warning }
+          annotations:
+            summary: "No successful PostgreSQL backup in the last 26 hours"
+        - alert: NodeDiskAlmostFull
+          expr: 100 * (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) > 85
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: "Root disk on {{ $labels.instance }} is more than 85% full"
