@@ -2,6 +2,18 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 
+## [1.1.0] - 2026-12-12
+
+Resilience fixes found by the drills on 2026-12-11, and a smaller image.
+
+### Changed
+- App image on Alpine with only the drivers this variant uses (S3 + PostgreSQL): 487 MB -> 220 MB (#22)
+
+### Fixed
+- Ingress survives a node drain: Traefik and CoreDNS run 2 replicas with PodDisruptionBudgets; the drain drill went from 97 failed requests to 0 (#20)
+- PostgreSQL is no longer restarted by its liveness probe when the node is CPU-starved: longer probe timeouts, CPU request 500m (#21)
+- Prometheus scrapes Grafana under its /grafana sub-path (#23)
+
 ## [1.0.0] - 2026-12-11
 
 First production release of the Startup Pitches platform.
