@@ -190,3 +190,20 @@ make venv && make test && make lint
   back on start.
 - The lab's SCP denies `s3:GetBucketObjectLockConfiguration`, which `aws_s3_bucket` reads on every
   refresh, so the two buckets are declared in a Terraform-managed CloudFormation stack (`storage.tf`). `terraform destroy && terraform apply` rebuilds the platform from zero.
+
+## Known limitations and next steps
+
+Found by the drills (logs in [docs/evidence](docs/evidence)):
+
+- **Password rotation under load is not zero-error.** PostgreSQL keeps one password per role, so between
+  `ALTER ROLE` and the restart of each app pod, new connections from old pods fail
+  (`password authentication failed`). It is invisible at normal traffic and showed as 5xx during the
+  load test. Next step: dual credentials (old and new both valid during the switch).
+- **Single PostgreSQL instance.** A restart of `postgres-0` means a few seconds of downtime for staging
+  and prod; RPO is 24 h (nightly `pg_dump`). Next step: a streaming replica and WAL archiving to S3.
+- **HTTP only.** Traefik also listens on 443, but there is no certificate (no domain in Learner Lab).
+  Next step: a domain + cert-manager.
+- **No alert notifications.** Alerts fire in Prometheus/Alertmanager and show in Grafana; no receiver
+  (Telegram/Slack/email) is configured.
+- Fixed already: single-replica Traefik/CoreDNS (#20), PostgreSQL restarted by its liveness probe under
+  CPU starvation (#21), Grafana target not scraped (#23).

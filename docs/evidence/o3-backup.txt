@@ -1,0 +1,18 @@
+ruslan@k3s-server:~$ kubectl -n dv-ruslanbek-tolameto-2267-db get cronjob dv-ruslanbek-tolameto-2267-postgres-backup -o jsonpath="{.spec.schedule} {.spec.timeZone} {.spec.jobTemplate.spec.template.spec.containers[0].image}"
+24 2 * * * Etc/UTC 821502929837.dkr.ecr.us-east-1.amazonaws.com/dv-ruslanbek-tolameto-2267-campus-ops:40f3b5c
+ruslan@k3s-server:~$ kubectl -n dv-ruslanbek-tolameto-2267-db create job --from=cronjob/dv-ruslanbek-tolameto-2267-postgres-backup backup-manual-2 && kubectl -n dv-ruslanbek-tolameto-2267-db wait --for=condition=complete job/backup-manual-2 --timeout=180s
+job.batch/backup-manual-2 created
+job.batch/backup-manual-2 condition met
+
+ruslan@k3s-server:~$ kubectl -n dv-ruslanbek-tolameto-2267-db logs job/backup-manual-2
+[backup] dumping campus from dv-ruslanbek-tolameto-2267-postgres
+[backup] uploading 4965 bytes to s3://dv-ruslanbek-tolameto-2267-backups/postgres/campus/campus-20261211T180454Z.dump
+[backup] dumping campus_staging from dv-ruslanbek-tolameto-2267-postgres
+[backup] uploading 4688 bytes to s3://dv-ruslanbek-tolameto-2267-backups/postgres/campus_staging/campus_staging-20261211T180454Z.dump
+[backup] done 20261211T180454Z
+
+ruslan@k3s-server:~$ aws s3 ls s3://dv-ruslanbek-tolameto-2267-backups/postgres/ --recursive --human-readable
+2026-12-11 18:05:10    4.8 KiB postgres/campus/campus-20261211T180454Z.dump
+2026-12-11 18:05:20    4.6 KiB postgres/campus_staging/campus_staging-20261211T180454Z.dump
+
+

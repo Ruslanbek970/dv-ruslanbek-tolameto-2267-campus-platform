@@ -1,0 +1,19 @@
+$ terraform plan -detailed-exitcode
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+exit code: 0
+
+$ aws ec2 describe-security-group-rules (ingress, VPC vpc-0623e4300fd411f52)
+group                                      dir     proto ports       source/destination
+default                                    ingress -1    all         default
+default                                    egress  -1    all         0.0.0.0/0
+dv-ruslanbek-tolameto-2267-sg-agent        ingress -1    all         dv-ruslanbek-tolameto-2267-sg-agent  cluster traffic between agent nodes
+dv-ruslanbek-tolameto-2267-sg-agent        ingress -1    all         dv-ruslanbek-tolameto-2267-sg-server  cluster traffic from the server node
+dv-ruslanbek-tolameto-2267-sg-agent        egress  -1    all         0.0.0.0/0  outbound through the NAT instance (images, AWS APIs)
+dv-ruslanbek-tolameto-2267-sg-server       ingress tcp   80          0.0.0.0/0  HTTP to Traefik ingress
+dv-ruslanbek-tolameto-2267-sg-server       ingress tcp   443         0.0.0.0/0  HTTPS to Traefik ingress
+dv-ruslanbek-tolameto-2267-sg-server       ingress -1    all         dv-ruslanbek-tolameto-2267-sg-server  cluster traffic between server nodes
+dv-ruslanbek-tolameto-2267-sg-server       ingress -1    all         dv-ruslanbek-tolameto-2267-sg-agent  cluster traffic from the agent node
+dv-ruslanbek-tolameto-2267-sg-server       egress  -1    all         0.0.0.0/0  outbound to the internet (images, AWS APIs)

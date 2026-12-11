@@ -1,0 +1,74 @@
+ruslan@k3s-server:~$ kubectl get pods -A -o wide --field-selector spec.nodeName=dv-ruslanbek-tolameto-2267-server | grep -vE 'svclb|node-exporter|alloy' | awk '{print $1,$2,$4,$8}' | column -t
+NAMESPACE                           NAME                                                           STATUS     NODE
+dv-ruslanbek-tolameto-2267-db       backup-manual-2-w9v64                                          Completed  dv-ruslanbek-tolameto-2267-server
+dv-ruslanbek-tolameto-2267-db       dv-ruslanbek-tolameto-2267-db-init-t4qk9                       Completed  dv-ruslanbek-tolameto-2267-server
+dv-ruslanbek-tolameto-2267-db       dv-ruslanbek-tolameto-2267-postgres-exporter-6d698c4d9c-2hdsx  Running    dv-ruslanbek-tolameto-2267-server
+dv-ruslanbek-tolameto-2267-secrets  eso-588c967d75-2qpt7                                           Running    dv-ruslanbek-tolameto-2267-server
+dv-ruslanbek-tolameto-2267-secrets  eso-cert-controller-58559dfc8d-pjgjl                           Running    dv-ruslanbek-tolameto-2267-server
+dv-ruslanbek-tolameto-2267-secrets  eso-webhook-74998bd5c9-g5qpv                                   Running    dv-ruslanbek-tolameto-2267-server
+dv-ruslanbek-tolameto-2267-staging  dv-ruslanbek-tolameto-2267-app-5b6856f747-pjclr                Running    dv-ruslanbek-tolameto-2267-server
+kube-system                         coredns-64fd4b4794-j4tgs                                       Running    dv-ruslanbek-tolameto-2267-server
+kube-system                         helm-install-dv-ruslanbek-tolameto-2267-eso-r79wz              Completed  dv-ruslanbek-tolameto-2267-server
+kube-system                         helm-install-dv-ruslanbek-tolameto-2267-kps-jrm4f              Completed  dv-ruslanbek-tolameto-2267-server
+kube-system                         helm-install-dv-ruslanbek-tolameto-2267-loki-ljp74             Completed  dv-ruslanbek-tolameto-2267-server
+kube-system                         helm-install-traefik-crd-ddpbs                                 Completed  dv-ruslanbek-tolameto-2267-server
+kube-system                         helm-install-traefik-kn5k9                                     Completed  dv-ruslanbek-tolameto-2267-server
+kube-system                         local-path-provisioner-774c6665dc-gd9b8                        Running    dv-ruslanbek-tolameto-2267-server
+kube-system                         metrics-server-7bfffcd44-gvckd                                 Running    dv-ruslanbek-tolameto-2267-server
+kube-system                         traefik-c98fdf6fb-5fbr4                                        Running    dv-ruslanbek-tolameto-2267-server
+
+ruslan@k3s-server:~$ kubectl cordon dv-ruslanbek-tolameto-2267-server
+node/dv-ruslanbek-tolameto-2267-server cordoned
+
+ruslan@k3s-server:~$ kubectl drain dv-ruslanbek-tolameto-2267-server --ignore-daemonsets --delete-emptydir-data --timeout=240s 2>&1 | grep -vE '^Warning' | tail -20
+evicting pod kube-system/metrics-server-7bfffcd44-gvckd
+pod/helm-install-dv-ruslanbek-tolameto-2267-loki-ljp74 evicted
+pod/backup-manual-2-w9v64 evicted
+pod/helm-install-dv-ruslanbek-tolameto-2267-kps-jrm4f evicted
+pod/helm-install-traefik-kn5k9 evicted
+pod/helm-install-traefik-crd-ddpbs evicted
+pod/helm-install-dv-ruslanbek-tolameto-2267-eso-r79wz evicted
+pod/dv-ruslanbek-tolameto-2267-db-init-t4qk9 evicted
+I1211 18:17:48.174825   29766 request.go:752] "Waited before sending request" delay="1.000019749s" reason="client-side throttling, not priority and fairness" verb="POST" URL="https://127.0.0.1:6443/api/v1/namespaces/dv-ruslanbek-tolameto-2267-secrets/pods/eso-webhook-74998bd5c9-g5qpv/eviction"
+pod/helm-install-dv-ruslanbek-tolameto-2267-alloy-7hb8l evicted
+pod/eso-webhook-74998bd5c9-g5qpv evicted
+pod/dv-ruslanbek-tolameto-2267-postgres-exporter-6d698c4d9c-2hdsx evicted
+pod/eso-588c967d75-2qpt7 evicted
+pod/metrics-server-7bfffcd44-gvckd evicted
+pod/local-path-provisioner-774c6665dc-gd9b8 evicted
+pod/eso-cert-controller-58559dfc8d-pjgjl evicted
+pod/coredns-64fd4b4794-j4tgs evicted
+pod/dv-ruslanbek-tolameto-2267-app-5b6856f747-pjclr evicted
+pod/traefik-c98fdf6fb-5fbr4 evicted
+node/dv-ruslanbek-tolameto-2267-server drained
+
+ruslan@k3s-server:~$ kubectl get nodes
+NAME                                STATUS                     ROLES                  AGE   VERSION
+dv-ruslanbek-tolameto-2267-agent    Ready                      <none>                 43m   v1.33.5+k3s1
+dv-ruslanbek-tolameto-2267-server   Ready,SchedulingDisabled   control-plane,master   44m   v1.33.5+k3s1
+
+ruslan@k3s-server:~$ kubectl get pods -A -o wide | grep -E 'staging|traefik|coredns|eso|exporter-[0-9a-f]' | awk '{print $1,$2,$4,$8}' | column -t
+dv-ruslanbek-tolameto-2267-db          dv-ruslanbek-tolameto-2267-postgres-exporter-6d698c4d9c-qcffw  Running            dv-ruslanbek-tolameto-2267-agent
+dv-ruslanbek-tolameto-2267-monitoring  dv-ruslanbek-tolameto-2267-kps-prometheus-node-exporter-2w9tx  Running            dv-ruslanbek-tolameto-2267-agent
+dv-ruslanbek-tolameto-2267-secrets     eso-588c967d75-vrpbt                                           ContainerCreating  dv-ruslanbek-tolameto-2267-agent
+dv-ruslanbek-tolameto-2267-secrets     eso-cert-controller-58559dfc8d-227qs                           ContainerCreating  dv-ruslanbek-tolameto-2267-agent
+dv-ruslanbek-tolameto-2267-secrets     eso-webhook-74998bd5c9-dbjbj                                   ContainerCreating  dv-ruslanbek-tolameto-2267-agent
+dv-ruslanbek-tolameto-2267-staging     dv-ruslanbek-tolameto-2267-app-5b6856f747-6mhld                Running            dv-ruslanbek-tolameto-2267-agent
+dv-ruslanbek-tolameto-2267-staging     dv-ruslanbek-tolameto-2267-app-5b6856f747-pwlct                Running            dv-ruslanbek-tolameto-2267-agent
+kube-system                            coredns-64fd4b4794-2zm95                                       ContainerCreating  dv-ruslanbek-tolameto-2267-agent
+kube-system                            svclb-traefik-773d882e-cx4k8                                   Running            dv-ruslanbek-tolameto-2267-server
+kube-system                            svclb-traefik-773d882e-vklxv                                   Running            dv-ruslanbek-tolameto-2267-agent
+kube-system                            traefik-c98fdf6fb-t7ln8                                        ContainerCreating  dv-ruslanbek-tolameto-2267-agent
+
+ruslan@k3s-server:~$ cat /root/drain-probe.txt
+HTTP probe (prod + staging, every 0.2s) during the drain: ok=997 failed=97
+
+ruslan@k3s-server:~$ kubectl uncordon dv-ruslanbek-tolameto-2267-server
+node/dv-ruslanbek-tolameto-2267-server uncordoned
+
+ruslan@k3s-server:~$ kubectl get nodes
+NAME                                STATUS   ROLES                  AGE   VERSION
+dv-ruslanbek-tolameto-2267-agent    Ready    <none>                 45m   v1.33.5+k3s1
+dv-ruslanbek-tolameto-2267-server   Ready    control-plane,master   46m   v1.33.5+k3s1
+
+

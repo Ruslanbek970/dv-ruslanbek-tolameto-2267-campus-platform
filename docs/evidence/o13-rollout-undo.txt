@@ -1,0 +1,30 @@
+ruslan@k3s-server:~$ curl -s http://127.0.0.1/info
+{"app":"Startup Pitches","owner":"Ruslanbek Tolametov","version":"e7f6d9c","git_sha":"e7f6d9c","hostname":"dv-ruslanbek-tolameto-2267-app-5b4f94d9fc-q2z9w","db_engine":"postgresql","storage_backend":"s3","analytics":false}
+ruslan@k3s-server:~$ kubectl -n dv-ruslanbek-tolameto-2267-prod rollout undo deployment/dv-ruslanbek-tolameto-2267-app
+deployment.apps/dv-ruslanbek-tolameto-2267-app rolled back
+
+ruslan@k3s-server:~$ kubectl -n dv-ruslanbek-tolameto-2267-prod rollout status deployment/dv-ruslanbek-tolameto-2267-app --timeout=180s
+Waiting for deployment "dv-ruslanbek-tolameto-2267-app" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "dv-ruslanbek-tolameto-2267-app" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "dv-ruslanbek-tolameto-2267-app" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "dv-ruslanbek-tolameto-2267-app" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "dv-ruslanbek-tolameto-2267-app" rollout to finish: 1 old replicas are pending termination...
+deployment "dv-ruslanbek-tolameto-2267-app" successfully rolled out
+
+ruslan@k3s-server:~$ kubectl -n dv-ruslanbek-tolameto-2267-prod rollout history deployment/dv-ruslanbek-tolameto-2267-app
+deployment.apps/dv-ruslanbek-tolameto-2267-app
+REVISION  CHANGE-CAUSE
+1         deploy e7f6d9c
+4         deploy e7f6d9c
+5         deploy v1.0.0
+
+
+ruslan@k3s-server:~$ curl -s http://127.0.0.1/info
+{"app":"Startup Pitches","owner":"Ruslanbek Tolametov","version":"v1.0.0","git_sha":"e3742a4","hostname":"dv-ruslanbek-tolameto-2267-app-749fdd5fc7-ghr7j","db_engine":"postgresql","storage_backend":"s3","analytics":false}
+ruslan@k3s-server:~$ tail -4 /root/probe-prod.log
+18:44 ok=5126 failed=0
+18:45 ok=5611 failed=0
+18:46 ok=6111 failed=0
+18:47 ok=6602 failed=0
+
+

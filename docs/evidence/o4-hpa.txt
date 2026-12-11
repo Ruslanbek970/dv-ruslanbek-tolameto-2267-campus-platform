@@ -1,0 +1,45 @@
+ruslan@k3s-server:~$ kubectl -n dv-ruslanbek-tolameto-2267-prod get hpa
+NAME                             REFERENCE                                   TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+dv-ruslanbek-tolameto-2267-app   Deployment/dv-ruslanbek-tolameto-2267-app   cpu: 3%/60%   2         6         2          13m
+
+ruslan@k3s-server:~$ bash ops/load-test.sh 240s 60 prod
+pod/dv-ruslanbek-tolameto-2267-load created
+[load] running for 240s; watch: kubectl -n dv-ruslanbek-tolameto-2267-prod get hpa -w ; result: kubectl -n dv-ruslanbek-tolameto-2267-prod logs dv-ruslanbek-tolameto-2267-load
+
+--- t+25s
+dv-ruslanbek-tolameto-2267-app   Deployment/dv-ruslanbek-tolameto-2267-app   cpu: 3%/60%   2     6     2     13m
+--- t+50s
+dv-ruslanbek-tolameto-2267-app   Deployment/dv-ruslanbek-tolameto-2267-app   cpu: 498%/60%   2     6     6     14m
+--- t+75s
+dv-ruslanbek-tolameto-2267-app   Deployment/dv-ruslanbek-tolameto-2267-app   cpu: 250%/60%   2     6     6     14m
+--- t+100s
+dv-ruslanbek-tolameto-2267-app   Deployment/dv-ruslanbek-tolameto-2267-app   cpu: 168%/60%   2     6     6     14m
+--- t+125s
+dv-ruslanbek-tolameto-2267-app   Deployment/dv-ruslanbek-tolameto-2267-app   cpu: 168%/60%   2     6     6     15m
+--- t+150s
+dv-ruslanbek-tolameto-2267-app   Deployment/dv-ruslanbek-tolameto-2267-app   cpu: 169%/60%   2     6     6     15m
+--- t+175s
+dv-ruslanbek-tolameto-2267-app   Deployment/dv-ruslanbek-tolameto-2267-app   cpu: 169%/60%   2     6     6     16m
+--- t+200s
+dv-ruslanbek-tolameto-2267-app   Deployment/dv-ruslanbek-tolameto-2267-app   cpu: 168%/60%   2     6     6     16m
+ruslan@k3s-server:~$ kubectl -n dv-ruslanbek-tolameto-2267-prod get pods -o wide
+NAME                                              READY   STATUS    RESTARTS   AGE     IP           NODE                                NOMINATED NODE   READINESS GATES
+dv-ruslanbek-tolameto-2267-app-5c78999f97-2t2z7   1/1     Running   0          2m52s   10.42.0.28   dv-ruslanbek-tolameto-2267-server   <none>           <none>
+dv-ruslanbek-tolameto-2267-app-5c78999f97-2vhqb   1/1     Running   0          16m     10.42.0.21   dv-ruslanbek-tolameto-2267-server   <none>           <none>
+dv-ruslanbek-tolameto-2267-app-5c78999f97-7zr2k   1/1     Running   0          2m52s   10.42.1.18   dv-ruslanbek-tolameto-2267-agent    <none>           <none>
+dv-ruslanbek-tolameto-2267-app-5c78999f97-ddl6d   1/1     Running   0          2m52s   10.42.0.27   dv-ruslanbek-tolameto-2267-server   <none>           <none>
+dv-ruslanbek-tolameto-2267-app-5c78999f97-l2slv   1/1     Running   0          2m52s   10.42.1.19   dv-ruslanbek-tolameto-2267-agent    <none>           <none>
+dv-ruslanbek-tolameto-2267-app-5c78999f97-vzxmt   1/1     Running   0          16m     10.42.1.17   dv-ruslanbek-tolameto-2267-agent    <none>           <none>
+dv-ruslanbek-tolameto-2267-load                   1/1     Running   0          3m22s   10.42.0.26   dv-ruslanbek-tolameto-2267-server   <none>           <none>
+
+ruslan@k3s-server:~$ kubectl -n dv-ruslanbek-tolameto-2267-prod describe hpa dv-ruslanbek-tolameto-2267-app | tail -8
+Events:
+  Type     Reason                        Age    From                       Message
+  ----     ------                        ----   ----                       -------
+  Warning  FailedGetResourceMetric       16m    horizontal-pod-autoscaler  failed to get cpu utilization: unable to get metrics for resource cpu: no metrics returned from resource metrics API
+  Warning  FailedComputeMetricsReplicas  16m    horizontal-pod-autoscaler  invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: unable to get metrics for resource cpu: no metrics returned from resource metrics API
+  Warning  FailedGetResourceMetric       16m    horizontal-pod-autoscaler  failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)
+  Warning  FailedComputeMetricsReplicas  16m    horizontal-pod-autoscaler  invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)
+  Normal   SuccessfulRescale             2m52s  horizontal-pod-autoscaler  New size: 6; reason: cpu resource utilization (percentage of request) above target
+
+

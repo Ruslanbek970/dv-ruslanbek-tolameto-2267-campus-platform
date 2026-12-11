@@ -1,0 +1,64 @@
+ruslan@k3s-server:~$ kubectl get nodes -o wide | awk '{print $1,$2,$3,$5,$6,$7}' | column -t
+NAME                               STATUS  ROLES                 VERSION       INTERNAL-IP    EXTERNAL-IP
+dv-ruslanbek-tolameto-2267-agent   Ready   <none>                v1.33.5+k3s1  10.135.11.159  <none>
+dv-ruslanbek-tolameto-2267-server  Ready   control-plane,master  v1.33.5+k3s1  10.135.1.237   <none>
+
+ruslan@k3s-server:~$ kubectl get deploy,sts,svc,ingress,hpa,pvc -n dv-ruslanbek-tolameto-2267-prod
+NAME                                             READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/dv-ruslanbek-tolameto-2267-app   2/2     2            2           70m
+
+NAME                                     TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE
+service/dv-ruslanbek-tolameto-2267-app   ClusterIP   10.43.222.250   <none>        80/TCP    70m
+
+NAME                                                       CLASS     HOSTS   ADDRESS                      PORTS   AGE
+ingress.networking.k8s.io/dv-ruslanbek-tolameto-2267-app   traefik   *       10.135.1.237,10.135.11.159   80      70m
+
+NAME                                                                 REFERENCE                                   TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/dv-ruslanbek-tolameto-2267-app   Deployment/dv-ruslanbek-tolameto-2267-app   cpu: 20%/60%   2         6         2          70m
+
+ruslan@k3s-server:~$ kubectl get sts,svc,pvc,cronjob -n dv-ruslanbek-tolameto-2267-db
+NAME                                                   READY   AGE
+statefulset.apps/dv-ruslanbek-tolameto-2267-postgres   1/1     72m
+
+NAME                                                   TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+service/dv-ruslanbek-tolameto-2267-postgres            ClusterIP   10.43.175.179   <none>        5432/TCP   72m
+service/dv-ruslanbek-tolameto-2267-postgres-exporter   ClusterIP   10.43.5.127     <none>        9187/TCP   72m
+
+NAME                                                               STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/data-dv-ruslanbek-tolameto-2267-postgres-0   Bound    pvc-e13b19df-63b0-4f24-8a85-7b5a3c2c41b3   5Gi        RWO            local-path     <unset>                 72m
+
+NAME                                                       SCHEDULE     TIMEZONE   SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+cronjob.batch/dv-ruslanbek-tolameto-2267-postgres-backup   24 2 * * *   Etc/UTC    False     0        <none>          72m
+
+ruslan@k3s-server:~$ kubectl get externalsecret -A
+NAMESPACE                               NAME                                     STORETYPE            STORE                               REFRESH INTERVAL   STATUS         READY   LAST SYNC
+dv-ruslanbek-tolameto-2267-db           postgres-credentials                     ClusterSecretStore   dv-ruslanbek-tolameto-2267-aws-sm   1m                 SecretSynced   True    24s
+dv-ruslanbek-tolameto-2267-monitoring   grafana-admin                            ClusterSecretStore   dv-ruslanbek-tolameto-2267-aws-sm   1m                 SecretSynced   True    4s
+dv-ruslanbek-tolameto-2267-monitoring   grafana-datasource-pg                    ClusterSecretStore   dv-ruslanbek-tolameto-2267-aws-sm   1m                 SecretSynced   True    5s
+dv-ruslanbek-tolameto-2267-prod         dv-ruslanbek-tolameto-2267-app-secrets   ClusterSecretStore   dv-ruslanbek-tolameto-2267-aws-sm   1m                 SecretSynced   True    23s
+dv-ruslanbek-tolameto-2267-staging      dv-ruslanbek-tolameto-2267-app-secrets   ClusterSecretStore   dv-ruslanbek-tolameto-2267-aws-sm   1m                 SecretSynced   True    23s
+
+ruslan@k3s-server:~$ curl -s http://10.43.208.155:9090/api/v1/targets?state=active | python3 -c 'import json,sys,collections; t=json.load(sys.stdin)["data"]["activeTargets"]; c=collections.Counter((x["labels"].get("job"),x["health"]) for x in t); [print(f"{j:45} {h:5} {n}") for (j,h),n in sorted(c.items())]'
+apiserver                                     up    1
+coredns                                       up    2
+dv-ruslanbek-tolameto-2267-app                up    4
+dv-ruslanbek-tolameto-2267-kps-grafana        down  1
+dv-ruslanbek-tolameto-2267-postgres-exporter  up    1
+kps-alertmanager                              up    2
+kps-operator                                  up    1
+kps-prometheus                                up    2
+kube-state-metrics                            up    1
+kubelet                                       up    6
+node-exporter                                 up    2
+
+ruslan@k3s-server:~$ curl -s http://10.43.208.155:9090/api/v1/rules | python3 -c 'import json,sys; [print(r["name"], "|", r["query"][:90]) for g in json.load(sys.stdin)["data"]["groups"] if g["name"].startswith("campus") for r in g["rules"]]'
+campus:http_requests:rate5m | sum by (namespace) (rate(http_requests_total{route!~"/metrics|/healthz|/readyz"}[5m]))
+campus:http_errors_5xx:rate5m | sum by (namespace) (rate(http_requests_total{route!~"/metrics|/healthz|/readyz",status=~"5
+CampusHighErrorRate | 100 * campus:http_errors_5xx:rate5m / campus:http_requests:rate5m > 4
+CampusHighLatencyP95 | histogram_quantile(0.95, sum by (le, namespace) (rate(http_request_duration_seconds_bucket
+CampusPodRestarting | increase(kube_pod_container_status_restarts_total{namespace=~"dv-ruslanbek-tolameto-2267-.
+PostgresDown | max(pg_up) == 0 or absent(pg_up)
+PostgresBackupMissing | time() - max(kube_cronjob_status_last_successful_time{cronjob=~".*postgres-backup"}) > 26
+NodeDiskAlmostFull | 100 * (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountp
+
+
