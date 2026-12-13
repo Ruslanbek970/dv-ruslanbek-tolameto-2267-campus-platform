@@ -18,3 +18,8 @@ Raw command output from the drills on 2026-12-11/12 (run on the k3s server throu
 | `o10-tf-plan-sg.txt` | clean `terraform plan`, security group rules |
 | `o11`–`o13`, `o15` | v1.0.0 release, rollback workflow, `rollout undo`, v1.1.0 release: prod probe 0 failures |
 | `o14-k8s-overview.txt` | workloads, ExternalSecrets, Prometheus targets, alert rules |
+| `o16-terraform-destroy.txt` | `terraform destroy`: 36 resources destroyed (11 Dec 2026, 23:24–23:27 UTC) |
+| `o17-terraform-apply-from-zero.txt` | `terraform apply` from zero: 36 added, new Elastic IP 54.156.144.172 |
+| `o18-seed-after-rebuild.txt`, `o19-restore-after-rebuild.txt` | secrets seeded again (no values printed), database restored from the pre-destroy dump |
+| `o20-scheduled-backup.txt` | the CronJob ran on schedule at 02:24 UTC and uploaded both dumps to S3 |
+| `o21-compose-release-image.txt` | `docker compose` running the released v1.1.1 image from ECR with PostgreSQL: healthy, CRUD works, 13-character password rejected, runs as uid 10001 |

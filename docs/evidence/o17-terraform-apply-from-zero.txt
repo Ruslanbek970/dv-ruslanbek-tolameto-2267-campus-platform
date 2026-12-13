@@ -1,0 +1,55 @@
+start 2026-12-11T23:30:13Z
+Changes to Outputs:
+random_password.k3s_token: Creation complete after 0s [id=none]
+aws_secretsmanager_secret.app["db-app-rw"]: Creation complete after 1s [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/db-app-rw-cTlONa]
+aws_secretsmanager_secret.app["app-secret-key"]: Creation complete after 1s [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/app-secret-key-F4tuof]
+aws_secretsmanager_secret.app["db-admin"]: Creation complete after 1s [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/db-admin-TWLdXb]
+aws_secretsmanager_secret.app["grafana-admin"]: Creation complete after 1s [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/grafana-admin-B0cD7f]
+aws_secretsmanager_secret.app["db-app-ro"]: Creation complete after 1s [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/db-app-ro-rLCAn8]
+aws_ecr_repository.ops: Creation complete after 1s [id=dv-ruslanbek-tolameto-2267-campus-ops]
+aws_ecr_repository.app: Creation complete after 1s [id=dv-ruslanbek-tolameto-2267-campus-app]
+aws_secretsmanager_secret.k3s_token: Creation complete after 1s [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/k3s-token-0KFQr5]
+aws_secretsmanager_secret.app["db-postgres"]: Creation complete after 0s [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/db-postgres-TnWy4T]
+aws_ecr_lifecycle_policy.keep_recent["app"]: Creation complete after 0s [id=dv-ruslanbek-tolameto-2267-campus-app]
+aws_ecr_lifecycle_policy.keep_recent["ops"]: Creation complete after 0s [id=dv-ruslanbek-tolameto-2267-campus-ops]
+aws_secretsmanager_secret_version.k3s_token: Creation complete after 1s [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/k3s-token-0KFQr5|terraform-CcUk88myk7dvZjjTqmxUqlrhiC]
+aws_vpc.main: Creation complete after 3s [id=vpc-02e60b03600f67982]
+aws_internet_gateway.main: Creation complete after 1s [id=igw-09e3090f1c220d858]
+aws_subnet.public: Creation complete after 1s [id=subnet-0104876b47b505a2f]
+aws_subnet.private: Creation complete after 1s [id=subnet-04e06076d54084dbb]
+aws_route_table.public: Creation complete after 1s [id=rtb-0620fd627666924a4]
+aws_route_table_association.public: Creation complete after 0s [id=rtbassoc-0b46d0913c52c891c]
+aws_security_group.agent: Creation complete after 3s [id=sg-01507affb8af0b48c]
+aws_security_group.server: Creation complete after 3s [id=sg-0f35edd77d93c456a]
+aws_vpc_security_group_ingress_rule.agent_self: Creation complete after 0s [id=sgr-0129b6bc50f100aa7]
+aws_vpc_security_group_egress_rule.agent_all: Creation complete after 0s [id=sgr-0a79919595ac8f8fb]
+aws_vpc_security_group_ingress_rule.server_from_agent: Creation complete after 0s [id=sgr-0501675e24cb3b8df]
+aws_vpc_security_group_ingress_rule.https: Creation complete after 0s [id=sgr-08439c234420c4502]
+aws_vpc_security_group_ingress_rule.server_self: Creation complete after 0s [id=sgr-05bc6834fd5840869]
+aws_vpc_security_group_egress_rule.server_all: Creation complete after 0s [id=sgr-0ae2529ede499ae96]
+aws_vpc_security_group_ingress_rule.agent_from_server: Creation complete after 0s [id=sgr-081b8388578a8b36c]
+aws_vpc_security_group_ingress_rule.http: Creation complete after 0s [id=sgr-003d13684a1fac98b]
+aws_instance.server: Creation complete after 14s [id=i-03769023dc6d4029a]
+aws_route_table.private: Creation complete after 1s [id=rtb-0b201bc3ece10d6b0]
+aws_route_table_association.private: Creation complete after 0s [id=rtbassoc-07ae2507d24c27c41]
+aws_eip.server: Creation complete after 3s [id=eipalloc-03c7e38dbed32f618]
+aws_cloudformation_stack.buckets: Creation complete after 27s [id=arn:aws:cloudformation:us-east-1:821502929837:stack/dv-ruslanbek-tolameto-2267-buckets/d42ce430-f5ba-11f1-93c8-0effca52250b]
+terraform_data.empty_buckets_on_destroy: Creation complete after 0s [id=6f891d91-2554-a6d7-8a99-6d0383714f7c]
+aws_instance.agent: Creation complete after 14s [id=i-029056d2feb52d182]
+Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+Outputs:
+agent_instance_id = "i-029056d2feb52d182"
+agent_private_ip = "10.135.11.227"
+app_url = "http://54.156.144.172/"
+backup_bucket = "dv-ruslanbek-tolameto-2267-backups"
+ecr_app_url = "821502929837.dkr.ecr.us-east-1.amazonaws.com/dv-ruslanbek-tolameto-2267-campus-app"
+ecr_ops_url = "821502929837.dkr.ecr.us-east-1.amazonaws.com/dv-ruslanbek-tolameto-2267-campus-ops"
+files_bucket = "dv-ruslanbek-tolameto-2267-files"
+grafana_url = "http://54.156.144.172/grafana/"
+ingress_ip = "54.156.144.172"
+secret_names = [
+server_instance_id = "i-03769023dc6d4029a"
+subnets = {
+vpc_cidr = "10.135.0.0/16"
+vpc_id = "vpc-02e60b03600f67982"
+end 2026-12-11T23:30:56Z

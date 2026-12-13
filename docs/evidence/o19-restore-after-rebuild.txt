@@ -1,0 +1,20 @@
+ id |     title      
+----+----------------
+  1 | EcoRide
+  2 | StudyBuddy AI
+  3 | AgroSense
+  4 | DormFix
+  6 | PitchPilot
+  7 | After rotation
+(6 rows)
+
+                              Access privileges
+ Schema | Name  | Type  |  Access privileges   | Column privileges | Policies 
+--------+-------+-------+----------------------+-------------------+----------
+ public | items | table | admin=arwdDxtm/admin+|                   | 
+        |       |       | app_rw=arwd/admin   +|                   | 
+        |       |       | app_ro=r/admin       |                   | 
+(1 row)
+
+	
+[ssm status: Success]

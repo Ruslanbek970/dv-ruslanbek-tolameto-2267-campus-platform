@@ -1,0 +1,16 @@
+$ kubectl -n dv-ruslanbek-tolameto-2267-db get cronjob
+NAME                                         SCHEDULE     TIMEZONE   SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+dv-ruslanbek-tolameto-2267-postgres-backup   24 2 * * *   Etc/UTC    False     0        23h             26h
+$ kubectl -n dv-ruslanbek-tolameto-2267-db get job dv-ruslanbek-tolameto-2267-postgres-backup-29950704 -o jsonpath='{.status.startTime} {.status.completionTime}'
+2026-12-12T02:24:00Z 2026-12-12T02:24:07Z
+$ kubectl -n dv-ruslanbek-tolameto-2267-db logs job/dv-ruslanbek-tolameto-2267-postgres-backup-29950704
+[backup] dumping campus from dv-ruslanbek-tolameto-2267-postgres
+[backup] uploading 4981 bytes to s3://dv-ruslanbek-tolameto-2267-backups/postgres/campus/campus-20261212T022402Z.dump
+[backup] dumping campus_staging from dv-ruslanbek-tolameto-2267-postgres
+[backup] uploading 4680 bytes to s3://dv-ruslanbek-tolameto-2267-backups/postgres/campus_staging/campus_staging-20261212T022402Z.dump
+[backup] done 20261212T022402Z
+$ aws s3 ls s3://dv-ruslanbek-tolameto-2267-backups/postgres/ --recursive
+2026-12-11 23:41:08       4981 postgres/campus/campus-20261211T232117Z.dump
+2026-12-12 02:24:04       4981 postgres/campus/campus-20261212T022402Z.dump
+2026-12-11 23:41:09       4688 postgres/campus_staging/campus_staging-20261211T232117Z.dump
+2026-12-12 02:24:06       4680 postgres/campus_staging/campus_staging-20261212T022402Z.dump
