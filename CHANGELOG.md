@@ -1,7 +1,7 @@
 # Changelog
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
-
+VIDEO RECORDING
 ## [1.1.1] - 2026-12-12
 
 ### Added
