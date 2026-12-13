@@ -1,7 +1,16 @@
 # Changelog
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
-VIDEO RECORDING
+## [Unreleased]
+
+### Added
+- Demo video (3–5 min) linked in the README
+- `compose.release.yaml`: run the released image from ECR with `docker compose`
+- Evidence for the destroy + apply from zero, the scheduled backup and the compose run (`docs/evidence/o16`–`o21`)
+
+### Fixed
+- Grafana: the backup age panel stays green until the 26 h alert threshold
+
 ## [1.1.1] - 2026-12-12
 
 ### Added

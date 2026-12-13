@@ -8,7 +8,7 @@ a self-hosted PostgreSQL with least-privilege roles and nightly backups, secrets
 Manager, CI security gates, Prometheus/Grafana monitoring, Loki/Alloy logging and GitHub Actions CD.
 
 - **Live (while the Learner Lab session runs):** http://54.156.144.172/ · staging http://54.156.144.172/staging/ · Grafana http://54.156.144.172/grafana/ (the IP is `terraform output ingress_ip`)
-- **Demo video (3–5 min):** _link added after recording_
+- **Demo video (3–5 min):** https://youtu.be/DSpy0Glawws
 - **Report:** `report/` · **ADRs:** [`docs/adr/`](docs/adr) · **Changelog:** [CHANGELOG.md](CHANGELOG.md)
 
 ## My variant
