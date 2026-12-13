@@ -1,0 +1,76 @@
+start 2026-12-11T23:24:33Z
+terraform_data.empty_buckets_on_destroy: Destroying... [id=67d46491-ad42-e5d8-c312-8ecc4173cf14]
+terraform_data.empty_buckets_on_destroy (local-exec): Executing: ["/bin/sh" "-c" "for b in dv-ruslanbek-tolameto-2267-backups dv-ruslanbek-tolameto-2267-files; do aws s3 rm \"s3://$b\" --recursive --only-show-errors || true; done"]
+aws_secretsmanager_secret.app["grafana-admin"]: Destroying... [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/grafana-admin-LfjH5p]
+aws_ecr_lifecycle_policy.keep_recent["app"]: Destroying... [id=dv-ruslanbek-tolameto-2267-campus-app]
+aws_vpc_security_group_ingress_rule.agent_self: Destroying... [id=sgr-0d22e5389aea9d0a2]
+aws_vpc_security_group_ingress_rule.server_from_agent: Destroying... [id=sgr-008a9e0667484fe6d]
+aws_secretsmanager_secret.app["db-admin"]: Destroying... [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/db-admin-pSQ5zd]
+aws_secretsmanager_secret.app["app-secret-key"]: Destroying... [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/app-secret-key-lAV5zA]
+aws_secretsmanager_secret.app["db-app-rw"]: Destroying... [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/db-app-rw-adpJCn]
+aws_instance.agent: Destroying... [id=i-076b2fbd6ca83489d]
+aws_vpc_security_group_ingress_rule.server_self: Destroying... [id=sgr-0f6df1d707c7fc419]
+aws_secretsmanager_secret.app["grafana-admin"]: Destruction complete after 0s
+aws_vpc_security_group_ingress_rule.http: Destroying... [id=sgr-031ce82ff51f10ad6]
+aws_secretsmanager_secret.app["app-secret-key"]: Destruction complete after 0s
+aws_vpc_security_group_ingress_rule.agent_from_server: Destroying... [id=sgr-06d04025e2e544bcd]
+aws_secretsmanager_secret.app["db-app-rw"]: Destruction complete after 0s
+aws_vpc_security_group_egress_rule.server_all: Destroying... [id=sgr-0ad187f7f73cead28]
+aws_ecr_lifecycle_policy.keep_recent["app"]: Destruction complete after 0s
+aws_secretsmanager_secret.app["db-app-ro"]: Destroying... [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/db-app-ro-MSJzFb]
+aws_secretsmanager_secret.app["db-admin"]: Destruction complete after 0s
+aws_vpc_security_group_ingress_rule.https: Destroying... [id=sgr-04ff1d92c8b368727]
+aws_secretsmanager_secret.app["db-app-ro"]: Destruction complete after 0s
+aws_secretsmanager_secret.app["db-postgres"]: Destroying... [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/db-postgres-QjCymp]
+aws_secretsmanager_secret.app["db-postgres"]: Destruction complete after 0s
+aws_vpc_security_group_egress_rule.agent_all: Destroying... [id=sgr-0e02165bfd75c9f4c]
+aws_vpc_security_group_ingress_rule.server_from_agent: Destruction complete after 0s
+aws_route_table_association.public: Destroying... [id=rtbassoc-0607f989c3316ba45]
+aws_vpc_security_group_ingress_rule.agent_self: Destruction complete after 0s
+aws_ecr_lifecycle_policy.keep_recent["ops"]: Destroying... [id=dv-ruslanbek-tolameto-2267-campus-ops]
+aws_vpc_security_group_ingress_rule.server_self: Destruction complete after 0s
+aws_ecr_lifecycle_policy.keep_recent["ops"]: Destruction complete after 1s
+aws_ecr_repository.app: Destroying... [id=dv-ruslanbek-tolameto-2267-campus-app]
+aws_ecr_repository.ops: Destroying... [id=dv-ruslanbek-tolameto-2267-campus-ops]
+aws_vpc_security_group_ingress_rule.http: Destruction complete after 1s
+aws_vpc_security_group_ingress_rule.agent_from_server: Destruction complete after 1s
+aws_vpc_security_group_egress_rule.server_all: Destruction complete after 1s
+aws_vpc_security_group_ingress_rule.https: Destruction complete after 1s
+aws_vpc_security_group_egress_rule.agent_all: Destruction complete after 1s
+aws_route_table_association.public: Destruction complete after 1s
+aws_route_table.public: Destroying... [id=rtb-07a4822d1d9b25477]
+aws_ecr_repository.ops: Destruction complete after 0s
+aws_ecr_repository.app: Destruction complete after 0s
+aws_route_table.public: Destruction complete after 0s
+terraform_data.empty_buckets_on_destroy: Destruction complete after 3s
+aws_cloudformation_stack.buckets: Destroying... [id=arn:aws:cloudformation:us-east-1:821502929837:stack/dv-ruslanbek-tolameto-2267-buckets/3363a8d0-f589-11f1-9c8a-0effc98c1525]
+aws_cloudformation_stack.buckets: Destruction complete after 11s
+aws_instance.agent: Destruction complete after 40s
+aws_eip.server: Destroying... [id=eipalloc-007d8213dbf35497b]
+aws_route_table_association.private: Destroying... [id=rtbassoc-0b591398b666057fe]
+aws_security_group.agent: Destroying... [id=sg-0240431ee386e8c91]
+aws_route_table_association.private: Destruction complete after 1s
+aws_route_table.private: Destroying... [id=rtb-0d12cf43e7486c780]
+aws_subnet.private: Destroying... [id=subnet-09350312c9c97f797]
+aws_security_group.agent: Destruction complete after 1s
+aws_subnet.private: Destruction complete after 0s
+aws_route_table.private: Destruction complete after 0s
+aws_eip.server: Destruction complete after 2s
+aws_instance.server: Destroying... [id=i-05b2b08f66e522eb2]
+aws_instance.server: Destruction complete after 2m1s
+aws_internet_gateway.main: Destroying... [id=igw-0dc0d8b8e608986c8]
+aws_subnet.public: Destroying... [id=subnet-05cfbace2ec619ba0]
+aws_secretsmanager_secret_version.k3s_token: Destroying... [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/k3s-token-BSNj6c|terraform-DxMFZfRJT4WdAtqVd0SMGYLLMw]
+aws_security_group.server: Destroying... [id=sg-0af729f9f68137d49]
+aws_secretsmanager_secret_version.k3s_token: Destruction complete after 0s
+aws_secretsmanager_secret.k3s_token: Destroying... [id=arn:aws:secretsmanager:us-east-1:821502929837:secret:dv-ruslanbek-tolameto-2267/k3s-token-BSNj6c]
+random_password.k3s_token: Destroying... [id=none]
+random_password.k3s_token: Destruction complete after 0s
+aws_secretsmanager_secret.k3s_token: Destruction complete after 0s
+aws_internet_gateway.main: Destruction complete after 0s
+aws_subnet.public: Destruction complete after 0s
+aws_security_group.server: Destruction complete after 1s
+aws_vpc.main: Destroying... [id=vpc-0623e4300fd411f52]
+aws_vpc.main: Destruction complete after 0s
+Destroy complete! Resources: 36 destroyed.
+end 2026-12-11T23:27:43Z

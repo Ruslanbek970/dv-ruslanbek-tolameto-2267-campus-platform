@@ -1,0 +1,6 @@
+# Run the released image from ECR locally instead of building it:
+#   aws ecr get-login-password | docker login -u AWS --password-stdin 821502929837.dkr.ecr.us-east-1.amazonaws.com
+#   docker compose -f compose.yaml -f compose.release.yaml up -d --no-build
+services:
+  app:
+    image: 821502929837.dkr.ecr.us-east-1.amazonaws.com/dv-ruslanbek-tolameto-2267-campus-app:v1.1.1

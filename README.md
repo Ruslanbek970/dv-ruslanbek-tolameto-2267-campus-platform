@@ -7,7 +7,7 @@ deck file), and the production platform around it: Terraform on AWS, a two-node 
 a self-hosted PostgreSQL with least-privilege roles and nightly backups, secrets in AWS Secrets
 Manager, CI security gates, Prometheus/Grafana monitoring, Loki/Alloy logging and GitHub Actions CD.
 
-- **Live (while the Learner Lab session runs):** http://184.198.240.248/ · staging http://184.198.240.248/staging/ · Grafana http://184.198.240.248/grafana/ (the IP is `terraform output ingress_ip`)
+- **Live (while the Learner Lab session runs):** http://54.156.144.172/ · staging http://54.156.144.172/staging/ · Grafana http://54.156.144.172/grafana/ (the IP is `terraform output ingress_ip`)
 - **Demo video (3–5 min):** _link added after recording_
 - **Report:** `report/` · **ADRs:** [`docs/adr/`](docs/adr) · **Changelog:** [CHANGELOG.md](CHANGELOG.md)
 
@@ -179,6 +179,8 @@ the report). The Learner Lab stops the VMs when a session ends, so the real spen
 
 ```bash
 cp .env.example .env && docker compose up --build    # app + PostgreSQL on :8000
+# or run the released image from ECR instead of building:
+docker compose -f compose.yaml -f compose.release.yaml up -d --no-build
 make venv && make test && make lint
 ```
 

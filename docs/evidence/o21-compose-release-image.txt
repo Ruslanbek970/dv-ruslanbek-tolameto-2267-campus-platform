@@ -1,0 +1,22 @@
+$ cat compose.release.yaml   # local override: run the released image instead of building
+services:
+  app:
+    image: 821502929837.dkr.ecr.us-east-1.amazonaws.com/dv-ruslanbek-tolameto-2267-campus-app:v1.1.1
+$ docker compose -f compose.yaml -f compose.release.yaml up -d --no-build
+$ docker compose -f compose.yaml -f compose.release.yaml ps
+SERVICE    IMAGE                                                                                       STATUS                    PORTS
+app        821502929837.dkr.ecr.us-east-1.amazonaws.com/dv-ruslanbek-tolameto-2267-campus-app:v1.1.1   Up 26 seconds (healthy)   0.0.0.0:8000->8000/tcp
+postgres   postgres:17.6                                                                               Up 31 seconds (healthy)   5432/tcp
+$ curl -s localhost:8000/healthz ; curl -s localhost:8000/readyz
+{"status":"ok"}
+{"ready":true,"checks":{"db":true,"storage":true}}
+$ curl -s -X POST localhost:8000/api/items -H 'Content-Type: application/json' -d '{"title":"ComposeCheck","description":"Created through docker compose"}'
+{"title":"ComposeCheck","description":"Created through docker compose","id":1,"created_at":"2026-12-13T02:12:39.739849","attachment_name":null}
+$ curl -s localhost:8000/api/items
+[{"title":"ComposeCheck","description":"Created through docker compose","id":1,"created_at":"2026-12-13T02:12:39.739849","attachment_name":null}]
+$ curl -s -X POST localhost:8000/api/admin/check-password -H 'Content-Type: application/json' -d '{"password":"aaaaaaaaaaaaa"}'   # 13 characters
+{"ok":false,"min_length":14,"require_symbol":false,"rules":{"min_length":false,"has_upper":false,"has_lower":true,"has_digit":false,"has_symbol":true,"not_common":true}}
+$ docker compose -f compose.yaml -f compose.release.yaml exec app id
+uid=10001(app) gid=10001(app) groups=10001(app)
+$ docker image ls --format "{{.Repository}}:{{.Tag}} {{.Size}}" | grep campus-app
+821502929837.dkr.ecr.us-east-1.amazonaws.com/dv-ruslanbek-tolameto-2267-campus-app:v1.1.1 220MB
